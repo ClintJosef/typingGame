@@ -1,5 +1,5 @@
-#include "termUtils.h"
 #include "ansi.h"
+#include "termUtils.h"
 #include "typingUtils.h"
 #include <fcntl.h>
 #include <poll.h>
