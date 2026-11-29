@@ -1,5 +1,6 @@
 #include "stopwatch.h"
 #include "ansi.h"
+#include "draw.h"
 #include "typingUtils.h"
 #include <pthread.h>
 #include <stdatomic.h>
@@ -86,8 +87,6 @@ double tsToDouble(const struct timespec *ts) {
 
 // actual thread
 static void *stopwatchThread(void *arg) {
-  static char timeFmt[] = "\rTime taken: %.1lfs\n";
-
   SWThreadArgs *swArgs = (SWThreadArgs *)arg;
 
   struct timespec sleepTime;
@@ -114,9 +113,8 @@ static void *stopwatchThread(void *arg) {
 
     // first lines should be the stats
     moveCursor(1, 1);
-    eraseLine();
 
-    printf(timeFmt, elapsedTime);
+    displayTime(elapsedTime);
     displayTypingStats(&tStats);
     fflush(stdout);
 
@@ -130,7 +128,7 @@ static void *stopwatchThread(void *arg) {
     // time to recalculate
     if (ticks >= swArgs->statsTicks) {
       userStats = atomic_load(&stats);
-      calculateTypingStats(&userStats, &tStats, elapsedTime);
+      calculateTypingStats(&tStats, &userStats, elapsedTime);
       ticks = 0;
     }
   }

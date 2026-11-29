@@ -1,5 +1,6 @@
 #include "ansi.h"
 #include "args.h"
+#include "draw.h"
 #include "movement.h"
 #include "stopwatch.h"
 #include "termUtils.h"
@@ -57,11 +58,7 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
 
   CharState *charStates = calloc(size, sizeof(CharState));
   WinSize winSize = getWinSize();
-  DisplayInfo disp = {
-    .textOffset = textOffset + 1,   // +1 offset for page number
-    .rows = winSize.rows,
-    .cols = winSize.cols
-  };
+
   TypingInfo typing = {
     .textLen = size,
     .currPage = 0,
@@ -75,12 +72,20 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
     .textLen = size
   };
 
-  size_t validChars = getPages(&typing, &disp);
+  DisplayInfo disp;
+  Box box = {
+    .x = 1,
+    .y = textOffset,
+    .width = winSize.cols - 2,
+    .height = winSize.rows - textOffset - 1,
+  };
+  size_t validChars = getPages(&disp, &typing, &box);
   getPage(&typing, &disp);
 
   // intial text (lock stdout from stopwatch before writing)
   flockfile(stdout);
-  updateDisplay(0, &typing, &disp);
+  drawBox(&box);
+  updateDisplay(0, &typing, &disp, &box);
   fflush(stdout);
   funlockfile(stdout);
 
@@ -139,8 +144,9 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
 
       // erase current page from the screen
       flockfile(stdout);
-      moveCursor(textOffset, 1);
+      moveCursor(box.y - 1, box.x - 1);
       eraseCurToEnd();
+      drawBox(&box);
       funlockfile(stdout);
     }
 
@@ -180,7 +186,7 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
       input[i++] = '\n';
 
     flockfile(stdout);
-    updateDisplay(i, &typing, &disp);
+    updateDisplay(i, &typing, &disp, &box);
     fflush(stdout);
     funlockfile(stdout);
 

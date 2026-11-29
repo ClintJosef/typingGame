@@ -1,17 +1,10 @@
-#include "typingUtils.h"
 #include "ansi.h"
+#include "draw.h"
 #include "termUtils.h"
-#include <ctype.h>
-#include <signal.h>
-#include <stdarg.h>
+#include "typingUtils.h"
 #include <stdatomic.h>
 #include <stdbool.h>
-#include <stdint.h>
-#include <stdio.h>
 #include <stdlib.h>
-#include <string.h>
-#include <termios.h>
-#include <unistd.h>
 
 const Colors COLORS = {
   .untyped = "\033[2m", .incorrect = "\033[31m", .correct = "\033[38;5;76m"
@@ -48,8 +41,9 @@ const char *getCharColor(CharState charState) {
 
 // basically calculates text metadata (DisplayInfo)
 // returns the count of non-newline characters
-size_t getPages(const TypingInfo *typing, DisplayInfo *disp) {
-  int pageHeight = disp->rows - disp->textOffset - 1;
+size_t getPages(DisplayInfo *disp, const TypingInfo *typing, const Box *box) {
+  int pageHeight = box->height - 2;
+  int pageWidth = box->width;
   size_t len = typing->textLen;
   size_t maxPages = len / pageHeight;
 
@@ -77,7 +71,7 @@ size_t getPages(const TypingInfo *typing, DisplayInfo *disp) {
       charCount++;
 
       // eol through line wraparound (cols reached)
-      eol = col >= disp->cols;
+      eol = col >= pageWidth;
     }
 
     // end of line
@@ -153,74 +147,7 @@ int getLineLength(int line, size_t textLen, const DisplayInfo *disp) {
   return end - start;
 }
 
-// display all text-related stuff
-void updateDisplay(size_t pos, const TypingInfo *typing,
-                   const DisplayInfo *disp) {
-  moveCursor(disp->textOffset - 1, 1);
-  if (disp->pages >= 1)
-    displayPageInfo(typing, disp);
-  displayInput(pos, typing, disp);
-}
-
-// colorizes each character based their typing state
-// does not write past the screen
-void displayInput(size_t pos, const TypingInfo *typing,
-                  const DisplayInfo *disp) {
-  // assuming getPage was called
-  char *text = typing->page;
-  int currPage = typing->currPage;
-  int pageSize = typing->pageSize;
-  size_t userOffset = disp->pageOffsets[currPage];
-
-  size_t userPos;
-  bool atCursor, untyped, covered;
-
-  // skip trailing newlines
-  int start = 0;
-  while (text[start] == '\n')
-    start++;
-  if (pos - userOffset < start)
-    pos += start;
-
-  for (int i = start; i < pageSize; i++) {
-    userPos = i + userOffset;
-
-    atCursor = userPos == pos;
-    untyped = typing->charStates[userPos] == UNTYPED;
-    covered = isblank(typing->userInput[userPos]) && !isblank(text[i]);
-
-    // custom cursor
-    if (atCursor)
-      printf("%s%s%c", BOLD, UNDERLINE, text[i]);
-
-    // colorize user userInput (green/red)
-    else if (!untyped && !covered)
-      printf("%s%c", getCharColor(typing->charStates[userPos]),
-             typing->userInput[userPos]);
-
-    // show original text if untyped
-    // or if it wouldve been covered by a space
-    else
-      printf("%s%s%c", ITALIC, FAINT, text[i]);
-
-    resetModes();
-  }
-}
-
-void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
-  static char fmt[] = "\rPage %d of %d\n";
-
-  printf(fmt, typing->currPage + 1, disp->pages + 1);
-}
-
-void displayTypingStats(const TypingStats *tStats) {
-  static char fmt[] =
-    "\rWpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%";
-  eraseLine();
-  printf(fmt, tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
-}
-
-void calculateTypingStats(const UserStats *userStats, TypingStats *tStats,
+void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
                           double elapsedTime) {
   // pretty useful
   static double prevTime = 0;

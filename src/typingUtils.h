@@ -1,8 +1,11 @@
 #ifndef TYPINGUTILS_H
 #define TYPINGUTILS_H
 
-#include "termUtils.h"
+#include <stdlib.h>
 #include <stdbool.h>
+
+// forward declare Box struct from draw.h
+typedef struct Box Box;
 
 // UNTYPED = 0 for calloc (just to be safe)
 typedef enum { UNTYPED = 0, INCORRECT, CORRECT } CharState;
@@ -13,13 +16,10 @@ typedef struct {
   const char *correct;
 } Colors;
 
-// 3 size_t's are apparently too big to be 'safely' atomic
-// which is important because eventually the stopwatch and main thread
-// will be sharing one of these
 typedef struct {
   int correct;
   int typed;
-  int textLen;
+  size_t textLen;
 } UserStats;
 
 typedef struct {
@@ -47,8 +47,6 @@ typedef struct {
   int *pageLines;
   size_t *pageOffsets;
   size_t *lineOffsets;
-  int rows;
-  int cols;
 } DisplayInfo;
 
 extern const Colors COLORS;
@@ -58,20 +56,12 @@ void setCheating(void);
 bool isCheating(void);
 
 const char *getCharColor(CharState charState);
-size_t getPages(const TypingInfo *typing, DisplayInfo *disp);
-void getPage( TypingInfo *typing, const DisplayInfo *disp);
+size_t getPages(DisplayInfo *disp, const TypingInfo *typing, const Box *box);
+void getPage(TypingInfo *typing, const DisplayInfo *disp);
 int getPageSize(const TypingInfo *typing, const DisplayInfo *disp);
 int findLine(size_t pos, const DisplayInfo *disp);
 int getLineLength(int line, size_t textLen, const DisplayInfo *disp);
-
-void updateDisplay(size_t pos, const TypingInfo *typing,
-                   const DisplayInfo *disp);
-void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp);
-void displayInput(size_t pos, const TypingInfo *typing,
-                  const DisplayInfo *disp);
-void displayTypingStats(const TypingStats *tStats);
-
-void calculateTypingStats(const UserStats *userStats, TypingStats *tStats,
+void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
                           double elapsedTime);
 
 #endif
