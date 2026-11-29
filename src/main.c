@@ -52,12 +52,11 @@ int main(int argc, char *argv[]) {
 // return 1 (true) if user cheated
 bool startGame(char *text, int textOffset, int maxBufSize) {
   // lotta game info
-  int size = strlen(text);
-  char *input = calloc(size + 1, sizeof(char));
-
-  CharState *charStates = calloc(size, sizeof(CharState));
   WinSize winSize = getWinSize();
 
+  int size = strlen(text);
+  char *input = calloc(size + 1, sizeof(char));
+  CharState *charStates = calloc(size, sizeof(CharState));
   TypingInfo typing = {
     .textLen = size,
     .currPage = 0,
@@ -65,21 +64,22 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
     .text = text,
     .charStates = charStates
   };
-  UserStats userStats = {
-    .typed = 0,
-    .correct = 0,
-    .textLen = size
-  };
 
   DisplayInfo disp;
   Box box = {
     .x = 1,
     .y = textOffset,
     .width = winSize.cols - 2,
-    .height = winSize.rows - textOffset - 1,
+    .height = winSize.rows - textOffset - 1
   };
   size_t validChars = getPages(&disp, &typing, &box);
   getPage(&typing, &disp);
+
+  UserStats userStats = {
+    .typed = 0,
+    .correct = 0,
+    .textLen = validChars
+  };
 
   // intial text (lock stdout from stopwatch before writing)
   flockfile(stdout);
@@ -194,6 +194,9 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
       break;
   }
 
+  // let the stopwatch breathe
+  sleep(1);
+
   // cleanup
   free(text);
   free(input);
@@ -207,13 +210,14 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
 }
 
 void endGame(bool cheated) {
-  // clear screen for cheater
   if (cheated) {
     eraseScreen();
     moveCursor(1, 1);
   }
 
-  printf("%s\n", cheated ? "You dirty cheater." : "\nDone!");
+  char *message = cheated ? "You dirty cheater." : "\nDone!";
+  printf("%s (press 'q' to exit)", message);
   fflush(stdout);
-  sleep(2);
+
+  while (getchar() != 'q');
 }
