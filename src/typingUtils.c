@@ -5,6 +5,7 @@
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdlib.h>
+#include <stdint.h>
 
 const Colors COLORS = {
   .untyped = "\033[2m", .incorrect = "\033[31m", .correct = "\033[38;5;76m"
