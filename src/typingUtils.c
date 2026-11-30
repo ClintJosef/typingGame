@@ -7,10 +7,6 @@
 #include <stdlib.h>
 #include <stdint.h>
 
-const Colors COLORS = {
-  .untyped = "\033[2m", .incorrect = "\033[31m", .correct = "\033[38;5;76m"
-};
-
 // max wpm limit before it thinks user is cheating (can be set)
 static int cheatThreshold = INT32_MAX;
 static _Atomic(bool) cheating = false;
@@ -25,19 +21,6 @@ void setCheating(void) {
 
 bool isCheating(void) {
   return cheating;
-}
-
-const char *getCharColor(CharState charState) {
-  switch (charState) {
-  case INCORRECT:
-    return COLORS.incorrect;
-    break;
-  case CORRECT:
-    return COLORS.correct;
-    break;
-  default:
-    return COLORS.untyped;
-  }
 }
 
 // basically calculates text metadata (DisplayInfo)

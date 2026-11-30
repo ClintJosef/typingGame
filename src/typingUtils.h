@@ -11,12 +11,6 @@ typedef struct Box Box;
 typedef enum { UNTYPED = 0, INCORRECT, CORRECT } CharState;
 
 typedef struct {
-  const char *untyped;
-  const char *incorrect;
-  const char *correct;
-} Colors;
-
-typedef struct {
   int correct;
   int typed;
   size_t textLen;
@@ -49,13 +43,10 @@ typedef struct {
   size_t *lineOffsets;
 } DisplayInfo;
 
-extern const Colors COLORS;
-
 void setCheatThreshold(int threshold);
 void setCheating(void);
 bool isCheating(void);
 
-const char *getCharColor(CharState charState);
 size_t getPages(DisplayInfo *disp, const TypingInfo *typing, const Box *box);
 void getPage(TypingInfo *typing, const DisplayInfo *disp);
 int getPageSize(const TypingInfo *typing, const DisplayInfo *disp);

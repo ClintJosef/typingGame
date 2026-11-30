@@ -3,6 +3,7 @@
 
 #include "termUtils.h"
 #include "typingUtils.h"
+#include "ansi.h"
 
 // forward declared in typingUtils.h
 struct Box {
@@ -12,7 +13,10 @@ struct Box {
   int height;
 };
 
-Box createBox(int xoffset, int yoffset, int xpad, int ypad, const WinSize *ws);
+typedef const char *Color;
+extern const Color STATE_COLORS[];
+
+Color getCharColor(CharState state);
 void drawBox(const Box *box);
 void updateDisplay(size_t pos, const TypingInfo *typing,
                    const DisplayInfo *disp, const Box *box);

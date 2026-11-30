@@ -4,6 +4,13 @@
 #include <ctype.h>
 #include <stdlib.h>
 
+// you can do this? coool (designated initializers)
+const Color STATE_COLORS[] = {
+  [UNTYPED] = FAINT,
+  [INCORRECT] = RED,
+  [CORRECT] = GREEN
+};
+
 // draw box, inclusive borders
 void drawBox(const Box *box) {
   // draw top
@@ -25,6 +32,10 @@ void drawBox(const Box *box) {
   for (int i = 0; i < box->width - 2; i++)
     printf("─");
   printf("┘");
+}
+
+Color getCharColor(CharState state) {
+  return STATE_COLORS[state];
 }
 
 // display all text-related stuff
@@ -83,7 +94,7 @@ void displayInput(size_t pos, const TypingInfo *typing,
 
     // custom cursor
     if (atCursor)
-      printf("%s%s%c", BOLD, UNDERLINE, text[i]);
+      printf(BOLD UNDERLINE "%c", text[i]);
 
     // colorize user userInput (green/red)
     else if (!untyped && !covered)
@@ -93,7 +104,7 @@ void displayInput(size_t pos, const TypingInfo *typing,
     // show original text if untyped
     // or if it wouldve been covered by a space
     else
-      printf("%s%s%c", ITALIC, FAINT, text[i]);
+      printf(ITALIC FAINT "%c", text[i]);
 
     resetModes();
   }
@@ -105,12 +116,15 @@ void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
 
 void displayTypingStats(const TypingStats *tStats) {
   static char fmt[] =
-    "Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%";
+    "Wpm: " BOLD "%.0lf" RESET
+    ", Avg Wpm: " BOLD "%.0lf" RESET
+    ", Accuracy: " BOLD "%.0lf%%" RESET
+    ", Progress: " BOLD "%.0lf%%" RESET;
   eraseLine();
   printf(fmt, tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
 }
 
 void displayTime(double seconds) {
   eraseLine();
-  printf("Time taken: %.1lfs\n", seconds);
+  printf("Time taken: " BOLD "%.1lf" RESET "s\n", seconds);
 }
