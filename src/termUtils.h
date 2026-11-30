@@ -13,9 +13,8 @@ int restoreTermState(void);
 int disableCanonicalInput(void);
 void init(void);
 void cleanup(void);
-int getTtyFD(void);
+int getTty(void);
 int pollChar(char *c, int maxBufSize);
-FILE *getInputStream(void);
 WinSize getWinSize(void);
 
 #endif

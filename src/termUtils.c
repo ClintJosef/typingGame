@@ -18,24 +18,24 @@ static void updateWinSize(void);
 static void handleSignal(int sig);
 
 int saveTermState(void) {
-  return tcgetattr(getTtyFD(), &old);
+  return tcgetattr(getTty(), &old);
 }
 
 int restoreTermState(void) {
-  return tcsetattr(getTtyFD(), TCSAFLUSH, &old);
+  return tcsetattr(getTty(), TCSAFLUSH, &old);
 }
 
 int disableCanonicalInput(void) {
   // read termios and tcsetattr man pages
   struct termios tc;
-  if (tcgetattr(getTtyFD(), &tc) == -1)
+  if (tcgetattr(getTty(), &tc) == -1)
     return -1;
 
   tc.c_cc[VMIN] = 1;
   tc.c_cc[VTIME] = 0;
   tc.c_lflag &= ~(ICANON | ECHO);
 
-  return tcsetattr(getTtyFD(), TCSAFLUSH, &tc);
+  return tcsetattr(getTty(), TCSAFLUSH, &tc);
 }
 
 void init(void) {
@@ -65,7 +65,7 @@ void init(void) {
 // see https://www.man7.org/linux/man-pages/man7/signal-safety.7.html
 void cleanup(void) {
   // flush any io still being processed
-  if (tcflush(getTtyFD(), TCIOFLUSH) == -1)
+  if (tcflush(getTty(), TCIOFLUSH) == -1)
     _exit(EXIT_FAILURE);
 
   // restore terminal and un-hide cursor
@@ -77,28 +77,18 @@ void cleanup(void) {
     _exit(EXIT_FAILURE);
 
   // close /dev/tty
-  close(getTtyFD());
+  close(getTty());
 }
 
 // since we read from stdin at the very start it wont be usable at this point
 // so, we read from the current program's "stdin"! (/dev/tty)
-int getTtyFD(void) {
+int getTty(void) {
   static int fd = -1;
 
   if (fd == -1)
     fd = open("/dev/tty", O_RDWR);
 
   return fd;
-}
-
-// read input from here instead
-FILE *getInputStream(void) {
-  static FILE *tty = NULL;
-
-  if (tty == NULL)
-    tty = fdopen(getTtyFD(), "r");
-
-  return tty;
 }
 
 // polls a single char and then flushes the buffer
@@ -108,7 +98,7 @@ int pollChar(char *c, int maxBufSize) {
   static struct pollfd pfd = {.fd = -1, .events = POLLIN};
 
   if (pfd.fd == -1)
-    pfd.fd = getTtyFD();
+    pfd.fd = getTty();
 
   // block until tty is ready
   int ready = poll(&pfd, 1, -1);
@@ -123,7 +113,7 @@ int pollChar(char *c, int maxBufSize) {
   // clear the input buffer (paste guard)
   if (count++ > maxBufSize) {
     count = 0;
-    if (tcflush(getTtyFD(), TCIFLUSH) == -1)
+    if (tcflush(getTty(), TCIFLUSH) == -1)
       return 1;
   }
 
@@ -136,7 +126,7 @@ WinSize getWinSize(void) {
 
 static void updateWinSize(void) {
   struct winsize ws;
-  if (ioctl(getTtyFD(), TIOCGWINSZ, &ws) == -1)
+  if (ioctl(getTty(), TIOCGWINSZ, &ws) == -1)
     exit(EXIT_FAILURE);
 
   winSize.rows = ws.ws_row;

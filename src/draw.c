@@ -115,7 +115,7 @@ void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
 }
 
 void displayTypingStats(const TypingStats *tStats) {
-  static char fmt[] =
+  static const char fmt[] =
     "Wpm: " BOLD "%.0lf" RESET
     ", Avg Wpm: " BOLD "%.0lf" RESET
     ", Accuracy: " BOLD "%.0lf%%" RESET

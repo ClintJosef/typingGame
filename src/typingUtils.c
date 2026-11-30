@@ -2,6 +2,7 @@
 #include "draw.h"
 #include "termUtils.h"
 #include "typingUtils.h"
+#include <math.h>
 #include <stdatomic.h>
 #include <stdbool.h>
 #include <stdlib.h>
@@ -139,7 +140,6 @@ void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
   // for delta wpm
   double dt = elapsedTime - prevTime;
   double dTyped = userStats->typed - prevTyped;
-
   // values are saved for the next function call
   prevTime = elapsedTime;
   prevTyped = userStats->typed;
@@ -148,8 +148,11 @@ void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
   tStats->wpm = (double)dTyped / 5 / dt * 60;
   tStats->avgWpm = (double)userStats->typed / 5 / elapsedTime * 60;
 
-  tStats->accuracy = (double)userStats->correct / userStats->typed * 100;
-  tStats->progress = (double)userStats->typed / userStats->textLen * 100;
+  double accuracy = (double)userStats->correct / userStats->typed * 100;
+  double progress = (double)userStats->typed / userStats->textLen * 100;
+  // NaN and infinity check
+  tStats->accuracy = isfinite(accuracy) ? accuracy : 0;
+  tStats->progress = isfinite(progress) ? progress : 0;
 
   // exit if user is "typing" too fast
   if (tStats->wpm >= cheatThreshold)

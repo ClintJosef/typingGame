@@ -24,10 +24,6 @@ void moveCursor(int cursorPos, int col) {
   printf("\033[%d;%df", cursorPos, col);
 }
 
-void moveToCol(int col) {
-  printf("\033[%dG", col);
-}
-
 void resetModes(void) {
   ansiPrint(1, RESET);
 }
@@ -47,10 +43,6 @@ void showCursor(void) {
 
 void eraseScreen(void) {
   write(STDOUT_FILENO, ERASE_SCREEN, strlen(ERASE_SCREEN));
-}
-
-void eraseCurToEnd(void) {
-  write(STDOUT_FILENO, ERASE_CUR_TO_END, strlen(ERASE_CUR_TO_END));
 }
 
 void saveScreen(void) {

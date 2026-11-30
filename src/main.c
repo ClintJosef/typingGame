@@ -90,7 +90,7 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
 
   size_t i = 0;
   size_t pageOffset = 0;
-  int *pagePositions = calloc(disp.pages, sizeof(int));
+  int *pagePositions = calloc(disp.pages + 1, sizeof(int));
 
   char c;
   bool escaped, left, right, up, down;
