@@ -48,7 +48,7 @@ Alternatively, you can pipe your own text through stdin
 build/typingGame -p 4
 
 # 4-paragraph text, 5-10 sentences each
-build/typingGame -p 4 -s 5 -S 20
+build/typingGame -p 4 -s 5 -S 10
 
 # 4-paragraph text, 5-10 sentences each, with 10-20 words per sentence
 build/typingGame -p 4 -s 5 -S 10 -w 10 -W 20
