@@ -69,8 +69,8 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
   Box box = {
     .x = 1,
     .y = textOffset,
-    .width = winSize.cols - 2,
-    .height = winSize.rows - textOffset - 1
+    .width = winSize.cols - 1,
+    .height = winSize.rows - textOffset + 1
   };
   size_t validChars = getPages(&disp, &typing, &box);
   getPage(&typing, &disp);
@@ -143,8 +143,6 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
 
       // erase current page from the screen
       flockfile(stdout);
-      moveCursor(box.y - 1, box.x - 1);
-      eraseCurToEnd();
       drawBox(&box);
       funlockfile(stdout);
     }

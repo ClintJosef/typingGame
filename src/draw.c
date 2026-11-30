@@ -4,31 +4,27 @@
 #include <ctype.h>
 #include <stdlib.h>
 
+// draw box, inclusive borders
 void drawBox(const Box *box) {
   // draw top
   moveCursor(box->y, box->x);
   printf("┌");
-  for (int i = 0; i < box->width; i++)
+  for (int i = 0; i < box->width - 2; i++)
     printf("─");
   printf("┐");
 
   // draw walls
-  for (int i = 0; i < box->height; i++) {
-    printf("\n");
+  for (int i = 0; i < box->height - 2; i++) {
     moveCursor(box->y + i + 1, box->x);
-    printf("│%*s│", box->width, "");
+    printf("│%*s│", box->width - 2, "");
   }
 
   // draw bottom
-  printf("\n");
-  moveCursor(box->y + box->height, box->x);
+  moveCursor(box->y + box->height - 1, box->x);
   printf("└");
-  for (int i = 0; i < box->width; i++)
+  for (int i = 0; i < box->width - 2; i++)
     printf("─");
   printf("┘");
-
-  // move to topleft corner within the box
-  moveCursor(box->y + 1, box->x + 1);
 }
 
 // display all text-related stuff
@@ -37,12 +33,11 @@ void updateDisplay(size_t pos, const TypingInfo *typing,
   moveCursor(box->y, box->x + 1);
   if (disp->pages >= 1)
     displayPageInfo(typing, disp);
-  moveCursor(box->y + 1, box->x + 1);
   displayInput(pos, typing, disp, box);
 }
 
-// colorizes each character based their typing state
-// does not write past the screen
+// colorizes each character based on their typing state
+// does not write past the box
 void displayInput(size_t pos, const TypingInfo *typing,
                   const DisplayInfo *disp, const Box *box) {
   // assuming getPage was called
@@ -55,6 +50,7 @@ void displayInput(size_t pos, const TypingInfo *typing,
   int width = box->width;
   int linePos = 0;
   int line = 1;
+  moveCursor(box->y + 1, box->x + 1);
 
   size_t userPos;
   bool atCursor, untyped, covered;
@@ -70,7 +66,7 @@ void displayInput(size_t pos, const TypingInfo *typing,
     userPos = i + userOffset;
 
     // handle box wraparound
-    if (linePos++ >= width || text[i] == '\n') {
+    if (linePos++ >= width - 2 || text[i] == '\n') {
       linePos = 1;
       line++;
 
@@ -104,7 +100,7 @@ void displayInput(size_t pos, const TypingInfo *typing,
 }
 
 void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
-  printf("Page %d of %d\r\n", typing->currPage + 1, disp->pages + 1);
+  printf("┤Page %d of %d├\r\n", typing->currPage + 1, disp->pages + 1);
 }
 
 void displayTypingStats(const TypingStats *tStats) {

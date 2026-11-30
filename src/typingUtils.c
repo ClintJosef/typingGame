@@ -44,7 +44,7 @@ const char *getCharColor(CharState charState) {
 // returns the count of non-newline characters
 size_t getPages(DisplayInfo *disp, const TypingInfo *typing, const Box *box) {
   int pageHeight = box->height - 2;
-  int pageWidth = box->width;
+  int pageWidth = box->width - 2;
   size_t len = typing->textLen;
   size_t maxPages = len / pageHeight;
 
@@ -52,8 +52,7 @@ size_t getPages(DisplayInfo *disp, const TypingInfo *typing, const Box *box) {
   size_t *pageOffsets = calloc(maxPages, sizeof(size_t));
   int *pageLines = calloc(maxPages, sizeof(int));
 
-  // page 0 line 0 at offset of 0
-  // count up from there
+  // start at page 0, line 0, at offset 0
   int pages = 1;
   int lines = 1;
   int col = 0;
@@ -83,7 +82,7 @@ size_t getPages(DisplayInfo *disp, const TypingInfo *typing, const Box *box) {
       size_t offset = i + 1;
 
       // next page
-      if (pageLines[pages - 1] >= pageHeight) {
+      if (pageLines[pages - 1] + 1 >= pageHeight) {
         pageOffsets[pages] = offset;
         pageLines[pages] = 0;
         pages++;
@@ -97,7 +96,7 @@ size_t getPages(DisplayInfo *disp, const TypingInfo *typing, const Box *box) {
     }
   }
 
-  // since pages start at page 0, these are both 1 extra by the end of the loop
+  // started at 0
   disp->pages = pages - 1;
   disp->lines = lines - 1;
 
