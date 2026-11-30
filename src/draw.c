@@ -116,15 +116,11 @@ void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
 
 void displayTypingStats(const TypingStats *tStats) {
   static const char fmt[] =
-    "Wpm: " BOLD "%.0lf" RESET
-    ", Avg Wpm: " BOLD "%.0lf" RESET
-    ", Accuracy: " BOLD "%.0lf%%" RESET
-    ", Progress: " BOLD "%.0lf%%" RESET;
+    "Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%";
   eraseLine();
   printf(fmt, tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
 }
 
 void displayTime(double seconds) {
-  eraseLine();
-  printf("Time taken: " BOLD "%.1lf" RESET "s\n", seconds);
+  printf(BOLD UNDERLINE "Time taken:" RESET " %.1lfs\n", seconds);
 }
