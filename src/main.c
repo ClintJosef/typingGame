@@ -216,8 +216,9 @@ void endGame(bool cheated) {
   }
 
   char *message = cheated ? "You dirty cheater." : "\nDone!";
-  printf("%s (press 'q' to exit)", message);
+  printf("%s (press esc to exit)", message);
   fflush(stdout);
 
-  while (getchar() != 'q');
+  // esc key
+  while (getchar() != 27);
 }
