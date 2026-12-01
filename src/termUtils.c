@@ -47,11 +47,12 @@ void init(void) {
   if (disableCanonicalInput() == -1)
     exit(EXIT_FAILURE);
 
+  updateWinSize();
+  setPalette();
+
   moveCursor(1, 1);
   hideCursor();
   eraseScreen();
-
-  updateWinSize();
 
   // in case program doesnt exit normally
   signal(SIGTERM, handleSignal);
@@ -70,6 +71,7 @@ void cleanup(void) {
 
   // restore terminal and un-hide cursor
   restoreScreen();
+  resetPalette();
   showCursor();
 
   // reenable canonical input mode
