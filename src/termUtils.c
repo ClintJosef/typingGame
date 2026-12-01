@@ -48,7 +48,7 @@ void init(void) {
     exit(EXIT_FAILURE);
 
   updateWinSize();
-  setPalette();
+  setTheme();
 
   moveCursor(1, 1);
   hideCursor();
@@ -71,7 +71,7 @@ void cleanup(void) {
 
   // restore terminal and un-hide cursor
   restoreScreen();
-  resetPalette();
+  resetTheme();
   showCursor();
 
   // reenable canonical input mode

@@ -33,13 +33,12 @@ void eraseLine(void) {
 }
 
 // these can just write to stdout directly, regardless of cursor position
-void setPalette(void) {
-  write(STDOUT_FILENO, FOREGROUND BACKGROUND,
-        strlen(FOREGROUND) + strlen(BACKGROUND));
+void setTheme(void) {
+  write(STDOUT_FILENO, THEME, strlen(THEME));
 }
 
-void resetPalette(void) {
-  write(STDOUT_FILENO, RESET_FG RESET_BG, strlen(RESET_FG) + strlen(RESET_BG));
+void resetTheme(void) {
+  write(STDOUT_FILENO, RESET_THEME, strlen(RESET_THEME));
 }
 
 void hideCursor(void) {

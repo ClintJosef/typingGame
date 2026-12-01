@@ -3,32 +3,38 @@
 
 #include <stdbool.h>
 
-#define RED                 "\033[31m"
-#define GREEN               "\033[38;5;76m"
-#define ORANGE_FAINT        "\033[38;5;94m"
-#define ORANGE_FG           "\033]10;#ffb000\007"
-#define BLACK_BG            "\033]11;#000000\007"
-#define RESET_FG            "\033]110\007"
-#define RESET_BG            "\033]111\007"
-#define FAINT_TEXT          ORANGE_FAINT
-#define FOREGROUND          ORANGE_FG
-#define BACKGROUND          BLACK_BG
+// osc takes hex, ansi takes rgb (for some reason)
+#define THEME_BG(hex)   "\033]11;" hex "\007"
+#define THEME_FG(hex)   "\033]10;" hex "\007"
+#define RGB_FG(r, g, b) "\033[38;2;" #r ";" #g ";" #b "m"
 
-#define RESET               "\033[0m"
-#define BOLD                "\033[1m"
-#define ITALIC              "\033[3m"
-#define UNDERLINE           "\033[4m"
-#define HIDDEN              "\033[?25l"
-#define SHOWN               "\033[?25h"
-#define ERASE_LINE          "\033[2K"
-#define SAVE_SCREEN         "\033[?1049h"
-#define RESTORE_SCREEN      "\033[?1049l"
-#define ERASE_SCREEN        "\033[2J"
+#define RED             RGB_FG(255, 0, 0)
+#define GREEN           RGB_FG(0, 255, 0)
+#define ORANGE_FAINT    RGB_FG(128, 88, 0)
+#define ORANGE_FG       THEME_FG("#ffb000")
+#define BLACK_BG        THEME_BG("#000000")
+#define FAINT_TEXT      ORANGE_FAINT
+#define THEME           ORANGE_FG BLACK_BG
+
+#define RESET_FG        "\033]110\007"
+#define RESET_BG        "\033]111\007"
+#define RESET           "\033[0m"
+#define RESET_THEME     RESET_FG RESET_BG
+
+#define BOLD            "\033[1m"
+#define ITALIC          "\033[3m"
+#define UNDERLINE       "\033[4m"
+#define HIDDEN          "\033[?25l"
+#define SHOWN           "\033[?25h"
+#define ERASE_LINE      "\033[2K"
+#define SAVE_SCREEN     "\033[?1049h"
+#define RESTORE_SCREEN  "\033[?1049l"
+#define ERASE_SCREEN    "\033[2J"
 
 void ansiPrint(int modes, ...);
 void moveCursor(int row, int col);
-void setPalette(void);
-void resetPalette(void);
+void setTheme(void);
+void resetTheme(void);
 void hideCursor(void);
 void showCursor(void);
 void saveScreen(void);
