@@ -33,14 +33,6 @@ void eraseLine(void) {
 }
 
 // these can just write to stdout directly, regardless of cursor position
-void setTheme(void) {
-  WRITE_STDOUT(THEME);
-}
-
-void resetTheme(void) {
-  WRITE_STDOUT(RESET_THEME);
-}
-
 void hideCursor(void) {
   WRITE_STDOUT(HIDDEN);
 }

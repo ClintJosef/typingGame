@@ -20,23 +20,23 @@ Color getCharColor(CharState state) {
 void drawBox(const Box *box) {
   // draw top
   moveCursor(box->y, box->x);
-  printf("┌");
+  TEXTF("%s", "┌");
   for (int i = 0; i < box->width - 2; i++)
-    printf("─");
-  printf("┐");
+    TEXTF("%s", "─");
+  TEXTF("%s", "┐");
 
   // draw walls
   for (int i = 0; i < box->height - 2; i++) {
     moveCursor(box->y + i + 1, box->x);
-    printf("│%*s│", box->width - 2, "");
+    TEXTF("│%*s│", box->width - 2, "");
   }
 
   // draw bottom
   moveCursor(box->y + box->height - 1, box->x);
-  printf("└");
+  TEXTF("%s", "└");
   for (int i = 0; i < box->width - 2; i++)
-    printf("─");
-  printf("┘");
+    TEXTF("%s", "─");
+  TEXTF("%s", "┘");
 
   moveCursor(box->y + 1, box->x + 1);
 }
@@ -45,7 +45,7 @@ void drawBox(const Box *box) {
 void clearBox(const Box *box) {
   for (int i = 1; i < box->height - 1; i++) {
     moveCursor(box->y + i, box->x + 1);
-    printf("%*s", box->width - 2, "");
+    TEXTF("%*s", box->width - 2, "");
   }
 
   moveCursor(box->y + 1, box->x + 1);
@@ -111,12 +111,11 @@ void displayInput(size_t pos, const TypingInfo *typing,
 
     // custom cursor
     if (atCursor)
-      printf(BOLD UNDERLINE "%c", text[i]);
+      TEXTF(BOLD UNDERLINE "%c", text[i]);
 
     else
-      printf("%s%c", color, c);
-
-    resetModes();
+      // override the text color
+      printf("%s%c" RESET, color, c);
   }
 }
 
@@ -124,12 +123,12 @@ void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
   static int prevDigits = 1;
 
   int currPage = typing->currPage + 1;
-  printf("┤Page %d of %d├", currPage, disp->pages + 1);
+  TEXTF("┤Page %d of %d├", currPage, disp->pages + 1);
 
   // since we're not clearing the box borders we have to redraw the lines to the right
   int currDigits = DIGITS(currPage);
   for (int i = 0; i < prevDigits - currDigits; i++)
-    printf("─");
+    TEXTF("%s", "─");
   prevDigits = currDigits;
 
   printf("\r\n");
@@ -137,10 +136,10 @@ void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
 
 void displayTypingStats(const TypingStats *tStats) {
   eraseLine();
-  printf("Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%",
-         tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
+  TEXTF("Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%",
+        tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
 }
 
 void displayTime(double seconds) {
-  printf("Time taken: %.1lfs\n", seconds);
+  TEXTF("Time taken: %.1lfs\n", seconds);
 }
