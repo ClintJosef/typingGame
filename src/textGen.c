@@ -32,11 +32,11 @@ char *generateText(int seed, const TextSize *tsz) {
 
   for (int i = 0; i < tsz->paragraphs; i++) {
     // each generateText with {minSntn} - {maxSntn} sentences
-    int sntnCount = randRange(tsz->minSntn, tsz->maxSntn);
+    int sntnCount = RAND_RANGE(tsz->minSntn, tsz->maxSntn);
 
     for (int j = 0; j < sntnCount; j++) {
       // each sentence with {minWordSntn} - {maxWordSntn} words
-      int wordCount = randRange(tsz->minWordSntn, tsz->maxWordSntn);
+      int wordCount = RAND_RANGE(tsz->minWordSntn, tsz->maxWordSntn);
 
       for (int k = 0; k < wordCount; k++) {
         char *word;
@@ -68,7 +68,7 @@ char *generateText(int seed, const TextSize *tsz) {
 // takes a char array of words separated by newline
 // outputs a random word from it
 char *randomWord(char *words, const WordsInfo *wi) {
-  size_t line = randRange(0, wi->lines - 1);
+  size_t line = RAND_RANGE(0, wi->lines - 1);
   size_t offset = wi->lineOffsets[line];
   size_t wordSize = wi->lineLengths[line];
 
@@ -124,9 +124,4 @@ size_t appendStr(char **str, size_t size, char *add) {
   memcpy(*str + size, add, sizeof(char) * appendLen);
 
   return size + appendLen;
-}
-
-// just a random number within a range
-size_t randRange(size_t min, size_t max) {
-  return min + rand() % (max - min + 1);
 }

@@ -1,7 +1,9 @@
 #ifndef TEXTGEN_H
 #define TEXTGEN_H
 
-#include <stdio.h>
+#include <stdlib.h>
+
+#define RAND_RANGE(min, max)    ((min) + rand() % ((max) - (min) + 1))
 
 typedef struct {
   size_t lines;
@@ -21,6 +23,5 @@ char *generateText(int seed, const TextSize *tsz);
 char *randomWord(char *words, const WordsInfo *wi);
 void getWordsInfo(char *words, WordsInfo *wi);
 size_t appendStr(char **text, size_t size, char *add);
-size_t randRange(size_t min, size_t max);
 
 #endif

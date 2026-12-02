@@ -1,8 +1,6 @@
 #ifndef TERMUTILS_H
 #define TERMUTILS_H
 
-#include <stdio.h>
-
 typedef struct {
   int rows;
   int cols;

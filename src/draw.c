@@ -2,6 +2,7 @@
 #include "draw.h"
 #include "typingUtils.h"
 #include <ctype.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 // you can do this? coool (designated initializers)
