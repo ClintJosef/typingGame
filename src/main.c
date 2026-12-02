@@ -143,7 +143,7 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
 
       // erase current page from the screen
       flockfile(stdout);
-      drawBox(&box);
+      clearBox(&box);
       funlockfile(stdout);
     }
 

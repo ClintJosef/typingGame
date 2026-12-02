@@ -4,6 +4,9 @@
 #include "termUtils.h"
 #include "typingUtils.h"
 #include "ansi.h"
+#include <math.h>
+
+#define DIGITS(x)   (log(x) + 1)
 
 // forward declared in typingUtils.h
 struct Box {
@@ -18,6 +21,7 @@ extern const Color STATE_COLORS[];
 
 Color getCharColor(CharState state);
 void drawBox(const Box *box);
+void clearBox(const Box *box);
 void updateDisplay(size_t pos, const TypingInfo *typing,
                    const DisplayInfo *disp, const Box *box);
 void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp);

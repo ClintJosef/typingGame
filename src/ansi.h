@@ -2,6 +2,7 @@
 #define ANSI_H
 
 #include <stdbool.h>
+#include <unistd.h>
 
 // osc takes hex, ansi takes rgb (for some reason)
 #define THEME_BG(hex)   "\033]11;" hex "\007"
@@ -13,7 +14,7 @@
 #define ORANGE_FAINT    RGB_FG(128, 88, 0)
 #define ORANGE_FG       THEME_FG("#ffb000")
 #define BLACK_BG        THEME_BG("#000000")
-#define FAINT_TEXT      ORANGE_FAINT
+#define FAINT           ORANGE_FAINT
 #define THEME           ORANGE_FG BLACK_BG
 
 #define RESET_FG        "\033]110\007"
@@ -30,6 +31,8 @@
 #define SAVE_SCREEN     "\033[?1049h"
 #define RESTORE_SCREEN  "\033[?1049l"
 #define ERASE_SCREEN    "\033[2J"
+
+#define WRITE_STDOUT(s) write(STDOUT_FILENO, s, sizeof(s) + 1)
 
 void ansiPrint(int modes, ...);
 void moveCursor(int row, int col);

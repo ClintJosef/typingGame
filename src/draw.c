@@ -6,7 +6,7 @@
 
 // you can do this? coool (designated initializers)
 const Color STATE_COLORS[] = {
-  [UNTYPED] = ITALIC FAINT_TEXT,
+  [UNTYPED] = ITALIC FAINT,
   [INCORRECT] = RED,
   [CORRECT] = GREEN
 };
@@ -36,6 +36,18 @@ void drawBox(const Box *box) {
   for (int i = 0; i < box->width - 2; i++)
     printf("─");
   printf("┘");
+
+  moveCursor(box->y + 1, box->x + 1);
+}
+
+// clear inside the borders
+void clearBox(const Box *box) {
+  for (int i = 1; i < box->height - 1; i++) {
+    moveCursor(box->y + i, box->x + 1);
+    printf("%*s", box->width - 2, "");
+  }
+
+  moveCursor(box->y + 1, box->x + 1);
 }
 
 // display all text-related stuff
@@ -108,7 +120,18 @@ void displayInput(size_t pos, const TypingInfo *typing,
 }
 
 void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
-  printf("┤Page %d of %d├\r\n", typing->currPage + 1, disp->pages + 1);
+  static int prevDigits = 1;
+
+  int currPage = typing->currPage + 1;
+  printf("┤Page %d of %d├", currPage, disp->pages + 1);
+
+  // since we're not clearing the box borders we have to redraw the lines to the right
+  int currDigits = DIGITS(currPage);
+  for (int i = 0; i < prevDigits - currDigits; i++)
+    printf("─");
+  prevDigits = currDigits;
+
+  printf("\r\n");
 }
 
 void displayTypingStats(const TypingStats *tStats) {

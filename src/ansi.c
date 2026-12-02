@@ -34,31 +34,31 @@ void eraseLine(void) {
 
 // these can just write to stdout directly, regardless of cursor position
 void setTheme(void) {
-  write(STDOUT_FILENO, THEME, strlen(THEME));
+  WRITE_STDOUT(THEME);
 }
 
 void resetTheme(void) {
-  write(STDOUT_FILENO, RESET_THEME, strlen(RESET_THEME));
+  WRITE_STDOUT(RESET_THEME);
 }
 
 void hideCursor(void) {
-  write(STDOUT_FILENO, HIDDEN, strlen(HIDDEN));
+  WRITE_STDOUT(HIDDEN);
 }
 
 void showCursor(void) {
-  write(STDOUT_FILENO, SHOWN, strlen(SHOWN));
+  WRITE_STDOUT(SHOWN);
 }
 
 void eraseScreen(void) {
-  write(STDOUT_FILENO, ERASE_SCREEN, strlen(ERASE_SCREEN));
+  WRITE_STDOUT(ERASE_SCREEN);
 }
 
 void saveScreen(void) {
-  write(STDOUT_FILENO, SAVE_SCREEN, strlen(SAVE_SCREEN));
+  WRITE_STDOUT(SAVE_SCREEN);
 }
 
 void restoreScreen(void) {
-  write(STDOUT_FILENO, RESTORE_SCREEN, strlen(RESTORE_SCREEN));
+  WRITE_STDOUT(RESTORE_SCREEN);
 }
 
 // detect if escape sequence was inputted (arrow keys etc.)
