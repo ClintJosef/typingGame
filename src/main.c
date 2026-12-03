@@ -16,6 +16,7 @@
 int main(int argc, char *argv[]) {
   // setup
   setCheatThreshold(CHEAT_THRESHOLD);
+  setMaxBufSize(MAX_BUF_SIZE);
   setDefaultSeed(CURRENT_TIME);
   setDefaultTsz(&DEFAULT_TEXT_SIZE);
   char *text = parseArgs(argc, argv);
@@ -78,7 +79,7 @@ bool startGame(char *text) {
   bool isNextPage, isPrevPage, isBackspace, isPrintable;
 
   while (userStats.correct < validChars) {
-    if (pollChar(&c, MAX_BUF_SIZE) == 1)
+    if (pollChar(&c) == 1)
       continue;
 
     // ']' for next and '[' for prev page

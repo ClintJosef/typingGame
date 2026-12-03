@@ -12,7 +12,8 @@ int disableCanonicalInput(void);
 void init(void);
 void cleanup(void);
 int getTty(void);
-int pollChar(char *c, int maxBufSize);
+int pollChar(char *c);
 WinSize getWinSize(void);
+void setMaxBufSize(int bufSize);
 
 #endif
