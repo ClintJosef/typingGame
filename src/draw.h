@@ -6,7 +6,7 @@
 #include "ansi.h"
 #include <math.h>
 
-#define DIGITS(x)   (log(x) + 1)
+#define DIGITS(x)   (log10(x) + 1)
 
 // forward declared in typingUtils.h
 struct Box {
