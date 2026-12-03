@@ -47,7 +47,7 @@ void setCheatThreshold(int threshold);
 void setCheating(void);
 bool isCheating(void);
 
-size_t getPages(DisplayInfo *disp, const TypingInfo *typing, const Box *box);
+size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box);
 void getPage(TypingInfo *typing, const DisplayInfo *disp);
 int getPageSize(const TypingInfo *typing, const DisplayInfo *disp);
 int findLine(size_t pos, const DisplayInfo *disp);

@@ -3,25 +3,32 @@
 #include <libgen.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 #include <unistd.h>
 
 static char *progName = "typingGame";
 
+static int defaultSeed;
+static TextSize defaultTsz;
+static bool seedSet = false;
+static bool tszSet = false;
+
 // read stdin first, if its empty then parse the args
-char *parseArgs(int argc, char *argv[], int defaultSeed,
-                const TextSize *defaultTsz) {
-  // get program name (in case it was renamed)
+char *parseArgs(int argc, char *argv[]) {
+  // name for usage message
   progName = basename(argv[0]);
 
+  // try to read from stdin
   if (!isatty(STDIN_FILENO)) {
-    // try to read from stdin
     char *input = readStdin();
     if (input != NULL)
       return input;
   }
 
-  // copy of the defaults
-  TextSize tsz = *defaultTsz;
+  // defaults for text generation
+  if (!seedSet || !tszSet)
+    exit(EXIT_FAILURE);
+  TextSize tsz = defaultTsz;
   int seed = defaultSeed;
 
   // loop through every option given
@@ -147,4 +154,14 @@ void usage(bool invalid) {
   fprintf(stderr, MSG, progName);
 
   exit(invalid);
+}
+
+void setDefaultSeed(int seed) {
+  defaultSeed = seed;
+  seedSet = true;
+}
+
+void setDefaultTsz(const TextSize *tsz) {
+  defaultTsz = *tsz;
+  tszSet = true;
 }

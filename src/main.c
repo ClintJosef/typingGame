@@ -1,6 +1,7 @@
 #include "ansi.h"
 #include "args.h"
 #include "draw.h"
+#include "main.h"
 #include "movement.h"
 #include "stopwatch.h"
 #include "termUtils.h"
@@ -8,39 +9,21 @@
 #include "typingUtils.h"
 #include <ctype.h>
 #include <stdbool.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <unistd.h>
-
-bool startGame(char *text, int textOffset, int maxBufSize);
-void endGame(bool cheated);
+#include <time.h>
 
 int main(int argc, char *argv[]) {
-  int cheatThreshold = 800;
-  int maxBufSize = 4;
-
-  long long tickMs = 1000 / 60;
-  int statsTicks = 30;
-
-  int textOffset = 4;
-  int defaultSeed = time(NULL);
-  TextSize defaultTsz = {
-    .paragraphs = 2,
-    .minSntn = 3,
-    .maxSntn = 5,
-    .minWordSntn = 4,
-    .maxWordSntn = 6,
-  };
-
   // setup
-  setCheatThreshold(cheatThreshold);
-  char *text = parseArgs(argc, argv, defaultSeed, &defaultTsz);
+  setCheatThreshold(CHEAT_THRESHOLD);
+  setDefaultSeed(CURRENT_TIME);
+  setDefaultTsz(&DEFAULT_TEXT_SIZE);
+  char *text = parseArgs(argc, argv);
   init();
 
   // game itself
-  startStopwatch(tickMs, statsTicks);
-  int result = startGame(text, textOffset, maxBufSize);
+  startStopwatch(TICK_MS, STATS_TICKS);
+  int result = startGame(text);
 
   // cleanup
   killStopWatch();
@@ -50,10 +33,8 @@ int main(int argc, char *argv[]) {
 
 // main loop
 // return 1 (true) if user cheated
-bool startGame(char *text, int textOffset, int maxBufSize) {
+bool startGame(char *text) {
   // lotta game info
-  WinSize winSize = getWinSize();
-
   int size = strlen(text);
   char *input = calloc(size + 1, sizeof(char));
   CharState *charStates = calloc(size, sizeof(CharState));
@@ -65,15 +46,15 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
     .charStates = charStates
   };
 
-  DisplayInfo disp;
+  WinSize winSize = getWinSize();
   Box box = {
     .x = 1,
-    .y = textOffset,
+    .y = TEXT_OFFSET,
     .width = winSize.cols,
-    .height = winSize.rows - textOffset + 1
+    .height = winSize.rows - TEXT_OFFSET + 1
   };
+  DisplayInfo disp;
   size_t validChars = getPages(&disp, &typing, &box);
-  getPage(&typing, &disp);
 
   UserStats userStats = {
     .typed = 0,
@@ -97,7 +78,7 @@ bool startGame(char *text, int textOffset, int maxBufSize) {
   bool isNextPage, isPrevPage, isBackspace, isPrintable;
 
   while (userStats.correct < validChars) {
-    if (pollChar(&c, maxBufSize) == 1)
+    if (pollChar(&c, MAX_BUF_SIZE) == 1)
       continue;
 
     // ']' for next and '[' for prev page
