@@ -29,10 +29,10 @@ bool isCheating(void) {
 size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box) {
   int pageHeight = box->height - 2;
   int pageWidth = box->width - 2;
-  size_t len = typing->textLen + 1;
+  size_t len = typing->textLen;
   size_t maxPages = len / pageHeight + 1;
 
-  size_t *lineOffsets = calloc(len, sizeof(size_t));
+  size_t *lineOffsets = calloc(len + 1, sizeof(size_t));
   size_t *pageOffsets = calloc(maxPages, sizeof(size_t));
   int *pageLines = calloc(maxPages, sizeof(int));
 

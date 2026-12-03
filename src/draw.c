@@ -65,7 +65,7 @@ void updateDisplay(size_t pos, const TypingInfo *typing,
 void displayInput(size_t pos, const TypingInfo *typing,
                   const DisplayInfo *disp, const Box *box) {
   // assuming getPage was called
-  char *text = typing->page;
+  const char *text = typing->page;
   char *userInput = typing->userInput;
   int currPage = typing->currPage;
   int pageSize = typing->pageSize;

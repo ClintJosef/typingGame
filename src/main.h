@@ -1,7 +1,9 @@
 #ifndef MAIN_H
 #define MAIN_H
 
+#include "draw.h"
 #include "textGen.h"
+#include "typingUtils.h"
 #include <stdbool.h>
 #include <time.h>
 
@@ -21,7 +23,25 @@
   .maxWordSntn = 6,         \
 })
 
-bool startGame(char *text);
+typedef struct {
+  TypingInfo typing;
+  DisplayInfo disp;
+  UserStats userStats;
+  Box box;
+
+  size_t userPos;
+  int *pagePositions;
+} GameContext;
+
+bool startGame(const char *text);
+void createGameCtx(GameContext *ctx, const char *text);
+void destroyGameCtx(GameContext *ctx);
+size_t handlePageFlip(GameContext *ctx, int dir);
+size_t handleDeletion(size_t userPos, size_t pageOffset, TypingInfo *typing,
+                      UserStats *userStats);
+size_t handleInput(char c, size_t userPos, size_t pageOffset,
+                   TypingInfo *typing, UserStats *userStats);
+bool hasWon(const UserStats *userStats);
 void endGame(bool cheated);
 
 #endif

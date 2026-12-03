@@ -25,11 +25,11 @@ typedef struct {
 
 typedef struct {
   char *userInput;
-  char *text;
+  const char *text;
   size_t textLen;
   int currPage;
   int pageSize;
-  char *page;
+  const char *page;
   CharState *charStates;
 } TypingInfo;
 
