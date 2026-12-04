@@ -65,23 +65,8 @@ bool startGame(const char *text) {
     hasEscaped = isEscaped(c);
 
     // cursor/page movement
-    if (hasEscaped) {
-      // ESC + {A,B,C,D} maps to arrow keys
-      bool up = c == 'A';
-      bool down = c == 'B';
-      bool right = c == 'C';
-      bool left = c == 'D';
-
-      // only accept these escape sequences (for now)
-      if (!(up || down || right || left))
-        continue;
-
-      // woah function pointer
-      MoveFunc moveFunc = left || right ? moveX : moveY;
-
-      int dir = right || down ? 1 : -1;
-      ctx.userPos = moveFunc(ctx.userPos, dir, &ctx.typing, &ctx.disp);
-    }
+    if (hasEscaped)
+      ctx.userPos = handleMovement(c, ctx.userPos, &ctx.typing, &ctx.disp);
     else if (isNextPage || isPrevPage) {
       int dir = isNextPage ? 1 : -1;
       pageOffset = handlePageFlip(&ctx, dir);
@@ -235,11 +220,6 @@ size_t handlePageFlip(GameContext *ctx, int dir) {
   funlockfile(stdout);
 
   return pageOffset;
-}
-
-// if user typed the whole text correctly
-bool hasWon(const UserStats *userStats) {
-  return userStats->correct >= userStats->textLen;
 }
 
 void endGame(bool cheated) {

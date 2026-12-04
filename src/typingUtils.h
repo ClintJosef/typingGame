@@ -44,7 +44,8 @@ typedef struct {
 } DisplayInfo;
 
 void setCheatThreshold(int threshold);
-void setCheating(void);
+void checkCheating(double wpm);
+bool hasWon(const UserStats *userStats);
 bool isCheating(void);
 
 size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box);

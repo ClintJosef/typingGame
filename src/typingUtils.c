@@ -20,8 +20,19 @@ void setCheating(void) {
   cheating = true;
 }
 
+// if the user is "typing too fast"
+void checkCheating(double wpm) {
+  if (wpm > cheatThreshold)
+    cheating = true;
+}
+
 bool isCheating(void) {
   return cheating;
+}
+
+// if user typed the whole text correctly
+bool hasWon(const UserStats *userStats) {
+  return userStats->correct >= userStats->textLen;
 }
 
 // basically calculates text metadata (DisplayInfo and TypingInfo's page)
@@ -156,7 +167,5 @@ void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
   // NaN and infinity check because userStats->typed can be 0
   tStats->accuracy = isfinite(accuracy) ? accuracy : 0;
 
-  // exit if user is "typing" too fast
-  if (tStats->wpm >= cheatThreshold)
-    setCheating();
+  checkCheating(tStats->wpm);
 }

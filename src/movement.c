@@ -1,5 +1,25 @@
 #include "movement.h"
 
+// assuming ESC was caught beforehand
+size_t handleMovement(char c, size_t pos, const TypingInfo *typing,
+                      const DisplayInfo *disp) {
+  // ESC + {A,B,C,D} maps to arrow keys
+  // if ESC wasnt caught then literal ABCD would move the cursor
+  bool up = c == 'A';
+  bool down = c == 'B';
+  bool right = c == 'C';
+  bool left = c == 'D';
+
+  if (!(up || down || right || left))
+    return pos;
+
+  // woah function pointer
+  MoveFunc moveFunc = left || right ? moveX : moveY;
+
+  int dir = right || down ? 1 : -1;
+  return moveFunc(pos, dir, typing, disp);
+}
+
 // move cursor up/down
 size_t moveY(size_t pos, int dir, const TypingInfo *typing,
              const DisplayInfo *disp) {
@@ -27,12 +47,10 @@ size_t moveY(size_t pos, int dir, const TypingInfo *typing,
 
   // go to next/prev line thats not just a newline char
   int newLine = line;
-  lineLen = 0;
   do {
     newLine = wrap(newLine + dir, firstLine, lastLine);
-    lineLen = getLineLength(newLine, textLen, disp);
   }
-  while (lineLen < 2);
+  while ((lineLen = getLineLength(newLine, textLen, disp)) < 2);
 
   // move to end of line if line is too short, otherwise to savedCol
   if (lineLen < savedCol) {

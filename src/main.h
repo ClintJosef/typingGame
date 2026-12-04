@@ -41,7 +41,6 @@ size_t handleDeletion(size_t userPos, size_t pageOffset, TypingInfo *typing,
                       UserStats *userStats);
 size_t handleInput(char c, size_t userPos, size_t pageOffset,
                    TypingInfo *typing, UserStats *userStats);
-bool hasWon(const UserStats *userStats);
 void endGame(bool cheated);
 
 #endif
