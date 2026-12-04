@@ -14,8 +14,7 @@
 static struct termios old;
 static WinSize winSize;
 
-static int maxBufSize;
-static bool bufSizeSet = false;
+static int maxBufSize = BUFSIZ;
 
 static void updateWinSize(void);
 static void handleSignal(int sig);
@@ -95,11 +94,7 @@ int getTty(void) {
 }
 
 // polls a single char and then flushes the buffer
-// set the buffer size first
 int pollChar(char *c) {
-  if (!bufSizeSet)
-    raise(SIGTERM);
-
   static int count = 0;
   static struct pollfd pfd = {.fd = -1, .events = POLLIN};
 
@@ -132,7 +127,6 @@ WinSize getWinSize(void) {
 
 void setMaxBufSize(int bufSize) {
   maxBufSize = bufSize;
-  bufSizeSet = true;
 }
 
 static void updateWinSize(void) {
