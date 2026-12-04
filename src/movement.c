@@ -52,15 +52,17 @@ size_t moveY(size_t pos, int dir, const TypingInfo *typing,
   }
   while ((lineLen = getLineLength(newLine, textLen, disp)) < 2);
 
-  // move to end of line if line is too short, otherwise to savedCol
-  if (lineLen < savedCol) {
+  // if the line is too short (or if exactly on a newline)
+  // move to the end of the line instead and save the column
+  size_t newPos = disp->lineOffsets[newLine];
+  if (lineLen < savedCol || typing->text[newPos + col] == '\n') {
     savedCol = col;
-    col = lineLen - 2;
+    newPos += lineLen - 2;
   }
   else
-    col = savedCol;
+    newPos += savedCol;
 
-  return disp->lineOffsets[newLine] + col;
+  return newPos;
 }
 
 // move cursor left/right
