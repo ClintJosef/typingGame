@@ -23,8 +23,8 @@ CC = gcc
 CFLAGS = -std=c23 -D_POSIX_C_SOURCE=202405L
 CFLAGS += -Wall -MMD -MP -MF $(depsDir)/$*.d
 # Preprocessor flags
-# Search outputDir for dependencies to include
-CPPFLAGS = -I$(outputDir)
+# Search outputDir for resources to include
+CPPFLAGS = --embed-dir=.
 # Linker flags
 LDFLAGS =
 # Libraries to link with
