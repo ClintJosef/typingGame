@@ -106,11 +106,9 @@ int parseIntOrExit(char *str) {
   // if none, points to the end of the string ('\0')
   // if it couldnt convert anything, this just ends up as the original string
   char *endPtr;
-
   int num = strtol(str, &endPtr, 10);
 
-  // since im only going to use this here ill just validate positive values
-  if (endPtr == str || *endPtr != '\0' || num < 1)
+  if (endPtr == str || *endPtr != '\0')
     usage(true);
 
   return num;

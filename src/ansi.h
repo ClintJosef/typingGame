@@ -25,7 +25,7 @@
 #define RESTORE_SCREEN  "\033[?1049l"
 #define ERASE_SCREEN    "\033[2J"
 
-#define WRITE_STDOUT(s) write(STDOUT_FILENO, s, sizeof(s) + 1)
+#define WRITE_STDOUT(s) write(STDOUT_FILENO, s, sizeof(s))
 // need the '##' so this can be called with just one arg
 #define TEXTF(fmt, ...) printf(TEXT_COLOR fmt RESET, ##__VA_ARGS__)
 

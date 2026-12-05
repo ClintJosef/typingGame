@@ -36,7 +36,7 @@ int main(int argc, char *argv[]) {
 // main loop
 // return 1 (true) if user cheated
 bool startGame(const char *text) {
-  GameContext ctx = {0};
+  GameContext ctx;
   createGameCtx(&ctx, text);
 
   // intial text (lock stdout from stopwatch before writing)
@@ -48,7 +48,6 @@ bool startGame(const char *text) {
 
   char c;
   size_t pageOffset = 0;
-
   bool hasEscaped = false;
   bool isNextPage, isPrevPage, isBackspace, isPrintable;
 
@@ -80,6 +79,7 @@ bool startGame(const char *text) {
       ctx.userPos = handleInput(c, ctx.userPos, pageOffset,
                                 &ctx.typing, &ctx.userStats);
 
+    // redraw
     flockfile(stdout);
     updateDisplay(ctx.userPos, &ctx.typing, &ctx.disp, &ctx.box);
     fflush(stdout);
@@ -157,7 +157,8 @@ size_t handleDeletion(size_t userPos, size_t pageOffset, TypingInfo *typing,
     userPos--;
     if (typing->charStates[userPos] == CORRECT)
       userStats->correct--;
-    userStats->typed--;
+    if (typing->charStates[userPos] != UNTYPED)
+      userStats->typed--;
     typing->charStates[userPos] = UNTYPED;
   }
 
@@ -203,7 +204,7 @@ size_t handlePageFlip(GameContext *ctx, int dir) {
   size_t pageOffset = disp->pageOffsets[typing->currPage];
   size_t userPos = ctx->userPos;
 
-  // save cursor position
+  // save page position
   ctx->pagePositions[typing->currPage] = userPos - pageOffset;
 
   // flip page
@@ -211,7 +212,7 @@ size_t handlePageFlip(GameContext *ctx, int dir) {
   userPos = pageOffset = disp->pageOffsets[typing->currPage];
   getPage(typing, disp);
 
-  // restore cursor position
+  // restore page position
   ctx->userPos = userPos + ctx->pagePositions[typing->currPage];
 
   // erase current page from the screen
@@ -223,12 +224,13 @@ size_t handlePageFlip(GameContext *ctx, int dir) {
 }
 
 void endGame(bool cheated) {
-  if (cheated) {
-    eraseScreen();
-    moveCursor(1, 1);
-  }
+  int msgPos = cheated ? 1 : TEXT_OFFSET - 1;
+  char *msg = cheated ? "You dirty cheater." : "Done!";
 
-  printf("%s (press esc to exit)", cheated ? "You dirty cheater." : "\nDone!");
+  if (cheated)
+    eraseScreen();
+  moveCursor(msgPos, 1);
+  printf("%s (press esc to exit)", msg);
   fflush(stdout);
 
   // esc key
