@@ -35,7 +35,7 @@ CPPFLAGS = -I$(outputDir)
 # Linker flags
 LDFLAGS =
 # Libraries to link with
-LDLIBS = -lm -latomic
+LDLIBS = -lm
 
 # In case i have files named after the targets
 .PHONY: all clean compileWords compile
