@@ -1,6 +1,4 @@
 #include "textGen.h"
-#include "words/lower.h"
-#include "words/upper.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -14,11 +12,19 @@
   adjust {3,10} for the length range of the words
 */
 
+// neat way to include resources introduced in c23
+static const char LOWER[] = {
+#embed "words/lower.txt"
+};
+static const char UPPER[] = {
+#embed "words/upper.txt"
+};
+
 // generate text of a specified size with a given seed
 char *generateText(int seed, const TextSize *tsz) {
-  // .h files generated in build/words
-  char *lower = (char *)words_lower_txt;
-  char *upper = (char *)words_upper_txt;
+  // copy the strings (need to pass a mutable char * for strtok)
+  char *lower = strdup(LOWER);
+  char *upper = strdup(UPPER);
 
   WordsInfo lowerFi, upperFi;
   getWordsInfo(lower, &lowerFi);

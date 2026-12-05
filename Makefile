@@ -11,13 +11,6 @@ depsDir = $(outputDir)/deps
 objects = $(patsubst $(sourceDir)/%.c,$(objDir)/%.o,$(sources))
 dependencies = $(patsubst $(sourceDir)/%.c,$(depsDir)/%.d,$(sources))
 
-# .txt files to be compiled into .h files used by textGen
-wordDir = words
-wordsList = $(wildcard $(wordDir)/*.txt)
-# replace suffix and change name from words/* to output/words/*
-wordHeaders = $(patsubst %.txt,$(outputDir)/%.h,$(wordsList))
-wHeadersDir = $(outputDir)/$(wordDir)
-
 # Just for pretty output
 BOLD = \033[1m
 RESET = \033[0m
@@ -38,7 +31,7 @@ LDFLAGS =
 LDLIBS = -lm
 
 # In case i have files named after the targets
-.PHONY: all clean compileWords compile
+.PHONY: all clean
 # Don't run with -j
 .NOTPARALEL:
 
@@ -46,56 +39,27 @@ LDLIBS = -lm
 all: $(result)
 
 # Result requires all build targets (and output dir)
-# When present, link them all into one final executable
-$(result): compileWords compile | $(outputDir)
-	@printf "$(BOLD)Linking with '$(CC) $(LDFLAGS) $(LDLIBS)'$(RESET)\n"
+# Then it links them all into one final executable
+$(result): $(objects) | $(outputDir)
+	@printf "$(BOLD)Compiled with$(RESET) '$(CC) -c $(CFLAGS) $(CPPFLAGS)'\n\n"
+
+	@printf "$(BOLD)Linking with$(RESET) '$(CC) $(LDFLAGS) $(LDLIBS)'\n"
 	@$(CC) $(LDFLAGS) $(objects) $(LDLIBS) -o $@
 	@printf "$(BOLD)Linked .o files into $@$(RESET)\n"
-
-# Purely intermediate targets so i can separate build stages with a newline
-# Can still be run on their own tho (assuming they have what they need)
-# Also, if statements to check what actually got built
-compile: $(objects)
-	@if [ -f $(outputDir)/.compiled ]; then \
-		printf "$(BOLD)Compiled with '$(CC) -c $(CFLAGS) $(CPPFLAGS)'$(RESET)\n" ; \
-		echo; \
-		rm $(outputDir)/.compiled; \
-	fi
-compileWords: $(wordHeaders)
-	@if [ -f $(outputDir)/.compiledWords ]; then \
-		printf "$(BOLD)Compiled with 'xxd -i'$(RESET)\n" ; \
-		echo; \
-		rm $(outputDir)/.compiledWords; \
-	fi
 
 # Compile source files into the required object files
 # $@ is the target (.o), $< is its first prerequisite (.c)
 $(objDir)/%.o: $(sourceDir)/%.c | $(objDir) $(depsDir)
 	@$(CC) -c $(CFLAGS) $(CPPFLAGS) $< -o $@
-	@printf "$(BOLD)Compiled $<$(RESET)\n"
-	@if [ ! -f $(outputDir)/.compiled ]; then \
-		touch $(outputDir)/.compiled; \
-	fi
+	@printf "$(BOLD)Compiled$(RESET) $<\n"
 $(objDir):
 	@mkdir -p $@
-	@printf "$(BOLD)Created $@ directory$(RESET)\n"
+	@printf "$(BOLD)Created$(RESET) $@ directory\n"
 $(depsDir):
 	@mkdir -p $@
-	@printf "$(BOLD)Created $@ directory$(RESET)\n"
-
-# Compile .txt files to .h files for textGen
-$(wHeadersDir)/%.h: $(wordDir)/%.txt | $(wHeadersDir)
-	@xxd -i $< > $@
-	@printf "$(BOLD)Compiled $< into $@$(RESET)\n"
-	@if [ ! -f $(outputDir)/.compiledWords ]; then \
-		touch $(outputDir)/.compiledWords; \
-	fi
-$(wHeadersDir):
-	@mkdir -p $@
-	@printf "$(BOLD)Created $@ directory$(RESET)\n"
+	@printf "$(BOLD)Created$(RESET) $@ directory$(RESET)\n"
 
 # Create output dir if it doesnt exist
-# Not really needed if wordHeaders target was run
 $(outputDir):
 	@printf "$(BOLD)Created output directory$(RESET)\n"
 
