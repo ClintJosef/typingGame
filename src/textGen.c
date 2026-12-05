@@ -12,23 +12,19 @@
   adjust {3,10} for the length range of the words
 */
 
-// neat way to include resources introduced in c23
-static const char LOWER[] = {
-#embed "words/lower.txt"
-};
-static const char UPPER[] = {
-#embed "words/upper.txt"
-};
-
 // generate text of a specified size with a given seed
 char *generateText(int seed, const TextSize *tsz) {
-  // copy the strings (need to pass a mutable char * for strtok)
-  char *lower = strdup(LOWER);
-  char *upper = strdup(UPPER);
+// neat way to include resources introduced in c23
+  static const char LOWER_WORDS[] = {
+#embed "words/lower.txt"
+  };
+  static const char UPPER_WORDS[] = {
+#embed "words/upper.txt"
+  };
 
   WordsInfo lowerFi, upperFi;
-  getWordsInfo(lower, &lowerFi);
-  getWordsInfo(upper, &upperFi);
+  getWordsInfo(&lowerFi, LOWER_WORDS);
+  getWordsInfo(&upperFi, UPPER_WORDS);
 
   char *text = calloc(1, sizeof(char));
   size_t textSize = 0;
@@ -37,20 +33,20 @@ char *generateText(int seed, const TextSize *tsz) {
   srand(seed);
 
   for (int i = 0; i < tsz->paragraphs; i++) {
-    // each generateText with {minSntn} - {maxSntn} sentences
+    // each paragraph with {minSntn} to {maxSntn} sentences
     int sntnCount = RAND_RANGE(tsz->minSntn, tsz->maxSntn);
 
     for (int j = 0; j < sntnCount; j++) {
-      // each sentence with {minWordSntn} - {maxWordSntn} words
+      // each sentence with {minWordSntn} to {maxWordSntn} words
       int wordCount = RAND_RANGE(tsz->minWordSntn, tsz->maxWordSntn);
 
       for (int k = 0; k < wordCount; k++) {
         char *word;
-        if (k == 0)
-          // First word
-          word = randomWord(upper, &upperFi);
+        if (k > 0)
+          word = randomWord(LOWER_WORDS, &lowerFi);
         else
-          word = randomWord(lower, &lowerFi);
+          // first word
+          word = randomWord(UPPER_WORDS, &upperFi);
 
         textSize = appendStr(&text, textSize, word);
         if (k < wordCount - 1) // no space at the end of a sentence
@@ -71,62 +67,63 @@ char *generateText(int seed, const TextSize *tsz) {
   return text;
 }
 
-// takes a char array of words separated by newline
-// outputs a random word from it
-char *randomWord(char *words, const WordsInfo *wi) {
-  size_t line = RAND_RANGE(0, wi->lines - 1);
+// takes newline delimited words and their metadata (WordsInfo)
+// returns a random word
+char *randomWord(const char *words, const WordsInfo *wi) {
+  size_t line = RAND_RANGE(0, wi->lastLine);
   size_t offset = wi->lineOffsets[line];
   size_t wordSize = wi->lineLengths[line];
 
-  // im assuming the word pulled doesnt include the null byte?
   char *word = calloc(wordSize + 1, sizeof(char));
   memcpy(word, &words[offset], wordSize);
 
   return word;
 }
 
-// count the number of lines and their byte offset in a char array
-void getWordsInfo(char *words, WordsInfo *wi) {
+// count the number of lines (words) and their offset in a char array
+void getWordsInfo(WordsInfo *wi, const char *words) {
+  // initial size
   size_t capac = 16;
-  size_t line = 0;
   size_t *offsets = calloc(capac, sizeof(size_t));
   size_t *lineLengths = calloc(capac, sizeof(size_t));
+  size_t line = 0;
 
-  // split words into "tokens" separated by newline, then iterate
-  // through each token
-  char *wordPtr = strtok(words, "\n");
-  while (wordPtr != NULL) { // NULL when there arent any tokens left
-    // increase array sizes
+  const char *wordPtr = words;
+  while (*wordPtr != '\0') {
+    // resize
     if (line == capac) {
       capac *= 2;
       offsets = realloc(offsets, capac * sizeof(size_t));
       lineLengths = realloc(lineLengths, capac * sizeof(size_t));
     }
 
-    // woah, pointer arithmetic
-    // wordPtr is just words advanced by the offset
-    // so we get the offset by subtracting words again
-    offsets[line] = wordPtr - words;
-    lineLengths[line] = strlen(wordPtr);
+    // index of the char before the next newline
+    size_t end = strcspn(wordPtr, "\n");
+    lineLengths[line] = end;
 
-    // advance to next token (line)
-    wordPtr = strtok(NULL, "\n");
+    // pointer arithmetic
+    // wordPtr = words + offset ('words' pointer advanced by the current offset)
+    // => offset = wordPtr - words
+    offsets[line] = wordPtr - words;
+
+    // next line (word)
+    wordPtr += end + 1;
     line++;
   }
 
   // fill the struct
-  wi->lines = line;
+  wi->lastLine = line - 1; // last line index
   wi->lineOffsets = offsets;
   wi->lineLengths = lineLengths;
 }
 
-// appends {add} to {str}, returning the new size
-size_t appendStr(char **str, size_t size, char *add) {
-  // resize str
+// returns the new size
+size_t appendStr(char **str, size_t size, const char *add) {
+  // resize
   size_t appendLen = strlen(add);
   *str = realloc(*str, sizeof(char) * (size + appendLen + 1));
 
-  // copy {add} to the end of {str}
+  // append
   memcpy(*str + size, add, sizeof(char) * appendLen);
 
   return size + appendLen;

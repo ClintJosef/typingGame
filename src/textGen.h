@@ -6,7 +6,7 @@
 #define RAND_RANGE(min, max)    ((min) + rand() % ((max) - (min) + 1))
 
 typedef struct {
-  size_t lines;
+  size_t lastLine;
   size_t *lineOffsets;
   size_t *lineLengths;
 } WordsInfo;
@@ -20,8 +20,8 @@ typedef struct {
 } TextSize;
 
 char *generateText(int seed, const TextSize *tsz);
-char *randomWord(char *words, const WordsInfo *wi);
-void getWordsInfo(char *words, WordsInfo *wi);
-size_t appendStr(char **text, size_t size, char *add);
+char *randomWord(const char *words, const WordsInfo *wi);
+void getWordsInfo(WordsInfo *wi, const char *words);
+size_t appendStr(char **text, size_t size, const char *add);
 
 #endif
