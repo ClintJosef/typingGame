@@ -16,10 +16,6 @@ void setCheatThreshold(int threshold) {
   cheatThreshold = threshold;
 }
 
-void setCheating(void) {
-  cheating = true;
-}
-
 // if the user is "typing too fast"
 void checkCheating(double wpm) {
   if (wpm > cheatThreshold)
@@ -134,7 +130,7 @@ int findLine(size_t pos, const DisplayInfo *disp) {
       right = mid - 1;
   }
 
-  // return last line whose offset <= pos
+  // return last line before pos
   return left - 1;
 }
 
