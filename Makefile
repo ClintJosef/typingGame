@@ -22,18 +22,18 @@ wHeadersDir = $(outputDir)/$(wordDir)
 BOLD = \033[1m
 RESET = \033[0m
 
-CC = cc
+CC = gcc
 # Compiler flags
 # -MMD and -MP generate header targets (.d files)
 # -MF is where they should go
-CFLAGS = -Wall -MMD -MP -MF $(depsDir)/$*.d
+CFLAGS = -std=c11 -Wall -MMD -MP -MF $(depsDir)/$*.d
 # Preprocessor flags
 # Search outputDir for dependencies to include
 CPPFLAGS = -I$(outputDir)
 # Linker flags
 LDFLAGS =
 # Libraries to link with
-LDLIBS = -lm
+LDLIBS = -lm -latomic
 
 # In case i have files named after the targets
 .PHONY: all clean compileWords compile
