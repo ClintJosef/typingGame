@@ -26,7 +26,7 @@ CC = gcc
 # Compiler flags
 # -MMD and -MP generate header targets (.d files)
 # -MF is where they should go
-CFLAGS = -std=c11 -Wall -MMD -MP -MF $(depsDir)/$*.d
+CFLAGS = -std=c23 -Wall -MMD -MP -MF $(depsDir)/$*.d
 # Preprocessor flags
 # Search outputDir for dependencies to include
 CPPFLAGS = -I$(outputDir)
