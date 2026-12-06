@@ -7,6 +7,7 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <string.h>
 
 // max wpm limit before it thinks user is cheating (can be set)
 static int cheatThreshold = INT32_MAX;
@@ -54,6 +55,10 @@ size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box) {
   for (size_t i = 0; i < len; i++) {
     bool eol = false;
 
+    // ex. "word " <- index of the ' ' (or the '.' at the end of a sentence)
+    size_t wordEnd = strcspn(typing->text + i, " .") + 1;
+    bool wordWrap = false;
+
     // eol through newline char
     if (typing->text[i] == '\n')
       eol = true;
@@ -62,7 +67,8 @@ size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box) {
       charCount++;
 
       // eol through line wraparound (cols reached)
-      eol = col >= pageWidth;
+      wordWrap = col + wordEnd >= pageWidth;
+      eol = wordWrap || col >= pageWidth;
     }
 
     // end of line
@@ -70,7 +76,7 @@ size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box) {
       col = 0;
 
       // next line/page start
-      size_t offset = i + 1;
+      size_t offset = i + (wordWrap ? 0 : 1);
 
       // next page
       if (pageLines[pages - 1] + 1 >= pageHeight) {

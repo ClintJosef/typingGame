@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 // you can do this? coool (designated initializers)
 const Color STATE_COLORS[] = {
@@ -90,7 +91,8 @@ void displayInput(size_t pos, const TypingInfo *typing,
     userPos = i + userOffset;
 
     // handle box wraparound
-    if (linePos++ >= width - 2 || text[i] == '\n') {
+    size_t wordEnd = strcspn(text + i, " .") + 1;
+    if (linePos + wordEnd >= width - 2 || text[i] == '\n') {
       linePos = 1;
       line++;
 
@@ -100,6 +102,8 @@ void displayInput(size_t pos, const TypingInfo *typing,
         continue;
       }
     }
+    else
+      linePos++;
 
     bool atCursor = userPos == pos;
     bool untyped = typing->charStates[userPos] == UNTYPED;
