@@ -26,8 +26,7 @@
 #define ERASE_SCREEN    "\033[2J"
 
 #define WRITE_STDOUT(s) write(STDOUT_FILENO, s, sizeof(s))
-// need the '##' so this can be called with just one arg
-#define TEXTF(fmt, ...) printf(TEXT_COLOR fmt RESET, ##__VA_ARGS__)
+#define TEXTF(fmt, ...) printf(TEXT_COLOR fmt RESET __VA_OPT__(,) __VA_ARGS__)
 
 void ansiPrint(int modes, ...);
 void moveCursor(int row, int col);
