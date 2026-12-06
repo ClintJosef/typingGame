@@ -12,16 +12,19 @@
   adjust {3,10} for the length range of the words
 */
 
+// neat way to include resources introduced in c23
+// apparently have to manually add the null-byte (was causing issues without it)
+static const char LOWER_WORDS[] = {
+#embed "words/lower.txt"
+  , '\0'
+};
+static const char UPPER_WORDS[] = {
+#embed "words/upper.txt"
+  , '\0'
+};
+
 // generate text of a specified size with a given seed
 char *generateText(int seed, const TextSize *tsz) {
-// neat way to include resources introduced in c23
-  static const char LOWER_WORDS[] = {
-#embed "words/lower.txt"
-  };
-  static const char UPPER_WORDS[] = {
-#embed "words/upper.txt"
-  };
-
   WordsInfo lowerFi, upperFi;
   getWordsInfo(&lowerFi, LOWER_WORDS);
   getWordsInfo(&upperFi, UPPER_WORDS);
@@ -51,6 +54,7 @@ char *generateText(int seed, const TextSize *tsz) {
         textSize = appendStr(&text, textSize, word);
         if (k < wordCount - 1) // no space at the end of a sentence
           textSize = appendStr(&text, textSize, " ");
+        free(word);
       }
 
       textSize = appendStr(&text, textSize, "."); // end of sentence
