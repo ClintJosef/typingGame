@@ -56,7 +56,7 @@ size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box) {
     bool eol = false;
 
     // ex. "word " <- index of the ' ' (or the '.' at the end of a sentence)
-    size_t wordEnd = strcspn(typing->text + i, " .") + 1;
+    size_t wordEnd = strcspn(typing->text + i, " .\n") + 1;
     bool wordWrap = false;
 
     // eol through newline char

@@ -91,7 +91,7 @@ void displayInput(size_t pos, const TypingInfo *typing,
     userPos = i + userOffset;
 
     // handle box wraparound
-    size_t wordEnd = strcspn(text + i, " .") + 1;
+    size_t wordEnd = strcspn(text + i, " .\n") + 1;
     if (linePos + wordEnd >= width - 2 || text[i] == '\n') {
       linePos = 1;
       line++;
