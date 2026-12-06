@@ -11,8 +11,8 @@ typedef struct Box Box;
 typedef enum { UNTYPED = 0, INCORRECT, CORRECT } CharState;
 
 typedef struct {
-  int correct;
-  int typed;
+  size_t correct;
+  size_t typed;
   size_t textLen;
 } UserStats;
 
