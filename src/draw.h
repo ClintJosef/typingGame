@@ -28,6 +28,6 @@ void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp);
 void displayInput(size_t pos, const TypingInfo *typing,
                   const DisplayInfo *disp, const Box *box);
 void displayTypingStats(const TypingStats *tStats);
-void displayTime(double seconds);
+void displayTime(const char *fmtTime);
 
 #endif

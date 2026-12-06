@@ -144,6 +144,6 @@ void displayTypingStats(const TypingStats *tStats) {
         tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
 }
 
-void displayTime(double seconds) {
-  TEXTF("Time taken: %.1lfs\n", seconds);
+void displayTime(const char *fmtTime) {
+  TEXTF("Elapsed: %s\n", fmtTime);
 }

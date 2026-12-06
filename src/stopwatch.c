@@ -12,7 +12,7 @@
 
 static pthread_t swThread;
 
-// timespec just stores a number of seconds (time_t) and nanoseconds (unsigned
+// timespec just stores a number of timeSeconds (time_t) and nanoseconds (unsigned
 // long long?)
 static struct timespec start;
 
@@ -73,16 +73,51 @@ void updateStats(const UserStats *userStats) {
 
 // convert miliseconds to timespec
 void msToTs(long long ms, struct timespec *ts) {
-  time_t seconds = ms / 1000;
+  time_t timeSeconds = ms / 1000;
   unsigned long long nseconds = (ms % 1000) * 1e6;
 
-  ts->tv_sec = seconds;
+  ts->tv_sec = timeSeconds;
   ts->tv_nsec = nseconds;
 }
 
-// convert timespec to time in seconds
+// convert timespec to time in timeSeconds
 double tsToDouble(const struct timespec *ts) {
   return (double)ts->tv_sec + (double)ts->tv_nsec / 1e9;
+}
+
+// format seconds to a time string
+// definitely unnecessary, but i think its neat
+char *formatTime(double timeSeconds) {
+  // initial size (tested with INT32_MAX seconds to be big enough)
+  static const int MAX_BUF_SIZE = 128;
+
+  int secondsRounded = (int) timeSeconds;
+
+  int years = secondsRounded / SECONDS_PER_YEAR;
+  int months = secondsRounded % SECONDS_PER_YEAR / SECONDS_PER_MONTH;
+  int days = secondsRounded % SECONDS_PER_MONTH / SECONDS_PER_DAY;
+  int hours = secondsRounded % SECONDS_PER_DAY / SECONDS_PER_HOUR;
+  int minutes = secondsRounded % SECONDS_PER_HOUR / SECONDS_PER_MINUTE;
+  int numSeconds = secondsRounded % SECONDS_PER_MINUTE;
+  int decimal = 100 * (timeSeconds - secondsRounded);
+
+  int currSize = 0;
+  char *fmtTime = calloc(MAX_BUF_SIZE, sizeof(char));
+
+  currSize += years > 0 ? sprintf(fmtTime + currSize, "%02d:", years) : 0;
+  currSize += months > 0 ? sprintf(fmtTime + currSize, "%02d:", months) : 0;
+  currSize += days > 0 ? sprintf(fmtTime + currSize, "%02d:", days) : 0;
+  currSize += hours > 0 ? sprintf(fmtTime + currSize, "%02d:", hours) : 0;
+  currSize += minutes > 0 ? sprintf(fmtTime + currSize, "%02d:", minutes) : 0;
+
+  // the seconds should always show
+  currSize += sprintf(fmtTime + currSize, "%02d.", numSeconds);
+  currSize += sprintf(fmtTime + currSize, "%02d", decimal);
+
+  // minimum size needed
+  fmtTime = realloc(fmtTime, currSize + 1);
+
+  return fmtTime;
 }
 
 // actual thread
@@ -107,19 +142,20 @@ static void *stopwatchThread(void *arg) {
   while (running) {
     elapsedTs(&elapsed);
     elapsedTime = tsToDouble(&elapsed);
+    char *fmtTime = formatTime(elapsedTime);
 
     // make sure stdout is safe to write to for this (stopwatch) thread
     flockfile(stdout);
 
     // first lines should be the stats
     moveCursor(1, 1);
-
-    displayTime(elapsedTime);
+    displayTime(fmtTime);
     displayTypingStats(&tStats);
     fflush(stdout);
 
     // now allow other threads (main) to write to it
     funlockfile(stdout);
+    free(fmtTime);
 
     // sleep for a tick
     nanosleep(&sleepTime, NULL);
