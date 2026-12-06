@@ -87,6 +87,7 @@ double tsToDouble(const struct timespec *ts) {
 
 // format seconds to a time string
 // definitely unnecessary, but i think its neat
+// also, returned string is on the heap -> should be freed
 char *formatTime(double timeSeconds) {
   // initial size (tested with INT32_MAX seconds to be big enough)
   static const int MAX_BUF_SIZE = 128;
@@ -98,11 +99,11 @@ char *formatTime(double timeSeconds) {
   int days = secondsRounded % SECONDS_PER_MONTH / SECONDS_PER_DAY;
   int hours = secondsRounded % SECONDS_PER_DAY / SECONDS_PER_HOUR;
   int minutes = secondsRounded % SECONDS_PER_HOUR / SECONDS_PER_MINUTE;
-  int numSeconds = secondsRounded % SECONDS_PER_MINUTE;
+  int seconds = secondsRounded % SECONDS_PER_MINUTE;
   int decimal = 100 * (timeSeconds - secondsRounded);
 
   int currSize = 0;
-  char *fmtTime = calloc(MAX_BUF_SIZE, sizeof(char));
+  char *fmtTime = malloc(MAX_BUF_SIZE);
 
   currSize += years > 0 ? sprintf(fmtTime + currSize, "%02d:", years) : 0;
   currSize += months > 0 ? sprintf(fmtTime + currSize, "%02d:", months) : 0;
@@ -111,7 +112,7 @@ char *formatTime(double timeSeconds) {
   currSize += minutes > 0 ? sprintf(fmtTime + currSize, "%02d:", minutes) : 0;
 
   // the seconds should always show
-  currSize += sprintf(fmtTime + currSize, "%02d.", numSeconds);
+  currSize += sprintf(fmtTime + currSize, "%02d.", seconds);
   currSize += sprintf(fmtTime + currSize, "%02d", decimal);
 
   // minimum size needed

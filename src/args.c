@@ -132,7 +132,7 @@ void validateTsz(const TextSize *tsz) {
 
 // help message
 void usage(bool invalid) {
-  static const char MSG[] =
+  static constexpr char MSG[] =
     "Usage: %s [-p paragraphs] [-s sentences] [-S sentences] [-w words] [-W words] [-x seed] [-h]\n\n"
     "A typing game in the terminal.\n"
     "Navigate the text via arrow keys (cursor) and '[' or ']' (pages).\n\n"
