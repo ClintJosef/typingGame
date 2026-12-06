@@ -22,6 +22,6 @@ typedef struct {
 char *generateText(int seed, const TextSize *tsz);
 char *randomWord(const char *words, const WordsInfo *wi);
 void getWordsInfo(WordsInfo *wi, const char *words);
-size_t appendStr(char **text, size_t size, const char *add);
+size_t concat(char **text, size_t size, const char *add);
 
 #endif

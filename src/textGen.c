@@ -3,22 +3,23 @@
 #include <string.h>
 
 /*
-  words taken from /usr/share/dict/words
-  bash commands to populate these (assuming $words is the path to ^):
-  upper.txt: grep '^[[:upper:]][[:lower:]]\+$' $words | grep -Ee '^.{3,10}$' > \
-             words/upper.txt
-  lower.txt: grep '^[[:lower:]]\+$' $words | grep -Ee '^.{3,10}$' > \
-             words/lower.txt
-  adjust {3,10} for the length range of the words
+  words taken from /usr/share/dict/words using:
+
+  grep -P '^(?=.{3,10}$)[A-Z][a-z]+$' /usr/share/dict/words > words/upper.txt
+  grep -P '^(?=.{3,10}$)[a-z]+$' /usr/share/dict/words > words/lower.txt
+
+  adjust {2,9} {3,10} for the length range of the words
+  pattern for uppercase words matches 1 uppercase then 2-9 lowercase (3-10 letters)
+  pattern for lowercase just has to match 3-10 lowercase letters
 */
 
-// neat way to include resources introduced in c23
+// neat way to include resources introduced in c23 (also constexpr)
 // apparently have to manually add the null-byte (was causing issues without it)
-static const char LOWER_WORDS[] = {
+static constexpr char LOWER_WORDS[] = {
 #embed "words/lower.txt"
   , '\0'
 };
-static const char UPPER_WORDS[] = {
+static constexpr char UPPER_WORDS[] = {
 #embed "words/upper.txt"
   , '\0'
 };
@@ -51,19 +52,19 @@ char *generateText(int seed, const TextSize *tsz) {
           // first word
           word = randomWord(UPPER_WORDS, &upperFi);
 
-        textSize = appendStr(&text, textSize, word);
+        textSize = concat(&text, textSize, word);
         if (k < wordCount - 1) // no space at the end of a sentence
-          textSize = appendStr(&text, textSize, " ");
+          textSize = concat(&text, textSize, " ");
         free(word);
       }
 
-      textSize = appendStr(&text, textSize, "."); // end of sentence
+      textSize = concat(&text, textSize, "."); // end of sentence
       if (j < sntnCount - 1) // no space at the end of a paragraph
-        textSize = appendStr(&text, textSize, " ");
+        textSize = concat(&text, textSize, " ");
     }
 
     if (i < tsz->paragraphs - 1) // no newline after the last paragraph
-      textSize = appendStr(&text, textSize, "\n\n"); // end of paragraph
+      textSize = concat(&text, textSize, "\n\n"); // end of paragraph
   }
 
   text[textSize] = '\0';
@@ -121,14 +122,13 @@ void getWordsInfo(WordsInfo *wi, const char *words) {
   wi->lineLengths = lineLengths;
 }
 
+// automatically resizes the string before appending
 // returns the new size
-size_t appendStr(char **str, size_t size, const char *add) {
-  // resize
-  size_t appendLen = strlen(add);
-  *str = realloc(*str, sizeof(char) * (size + appendLen + 1));
+size_t concat(char **str, size_t size, const char *add) {
+  size_t addLen = strlen(add);
+  *str = realloc(*str, sizeof(char) * (size + addLen + 1));
 
-  // append
-  memcpy(*str + size, add, sizeof(char) * appendLen);
+  strncat(*str, add, addLen);
 
-  return size + appendLen;
+  return size + addLen;
 }
