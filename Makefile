@@ -27,7 +27,7 @@ CC = gcc
 # define _POSIX_C_SOURCE to expose the definitions needed (ex. flockfile in stdio.h)
 # -MMD and -MP generate header targets (.d files)
 # -MF is where they should go
-CFLAGS = -std=c23 -D_POSIX_C_SOURCE=202405L
+CFLAGS = -g -std=c23 -D_POSIX_C_SOURCE=202405L
 CFLAGS += -Wall -MMD -MP -MF $(depsDir)/$*.d
 # Preprocessor flags
 # Search outputDir for resources to include
