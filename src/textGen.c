@@ -8,9 +8,7 @@
   grep -P '^(?=.{3,10}$)[A-Z][a-z]+$' /usr/share/dict/words > words/upper.txt
   grep -P '^(?=.{3,10}$)[a-z]+$' /usr/share/dict/words > words/lower.txt
 
-  adjust {2,9} {3,10} for the length range of the words
-  pattern for uppercase words matches 1 uppercase then 2-9 lowercase (3-10 letters)
-  pattern for lowercase just has to match 3-10 lowercase letters
+  adjust {3,10} for the length range of the words
 */
 
 // neat way to include resources introduced in c23 (also constexpr)
@@ -30,8 +28,9 @@ char *generateText(int seed, const TextSize *tsz) {
   getWordsInfo(&lowerFi, LOWER_WORDS);
   getWordsInfo(&upperFi, UPPER_WORDS);
 
-  char *text = calloc(1, sizeof(char));
-  size_t textSize = 0;
+  // initial size
+  char *text = malloc(1);
+  size_t size = 0;
 
   // set seed for random
   srand(seed);
@@ -52,22 +51,22 @@ char *generateText(int seed, const TextSize *tsz) {
           // first word
           word = randomWord(UPPER_WORDS, &upperFi);
 
-        textSize = concat(&text, textSize, word);
+        size = concat(&text, size, word);
         if (k < wordCount - 1) // no space at the end of a sentence
-          textSize = concat(&text, textSize, " ");
+          size = concat(&text, size, " ");
         free(word);
       }
 
-      textSize = concat(&text, textSize, "."); // end of sentence
+      size = concat(&text, size, "."); // end of sentence
       if (j < sntnCount - 1) // no space at the end of a paragraph
-        textSize = concat(&text, textSize, " ");
+        size = concat(&text, size, " ");
     }
 
     if (i < tsz->paragraphs - 1) // no newline after the last paragraph
-      textSize = concat(&text, textSize, "\n\n"); // end of paragraph
+      size = concat(&text, size, "\n\n"); // end of paragraph
   }
 
-  text[textSize] = '\0';
+  text[size] = '\0';
 
   return text;
 }
@@ -122,13 +121,14 @@ void getWordsInfo(WordsInfo *wi, const char *words) {
   wi->lineLengths = lineLengths;
 }
 
-// automatically resizes the string before appending
+// automatically resizes the string before appending in-place
 // returns the new size
 size_t concat(char **str, size_t size, const char *add) {
   size_t addLen = strlen(add);
-  *str = realloc(*str, sizeof(char) * (size + addLen + 1));
+  size_t newSize = size + addLen;
+  *str = realloc(*str, (newSize + 1) * sizeof(char));
 
-  strncat(*str, add, addLen);
+  memcpy(*str + size, add, addLen);
 
-  return size + addLen;
+  return newSize * sizeof(char);
 }

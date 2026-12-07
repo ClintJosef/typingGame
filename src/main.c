@@ -34,7 +34,7 @@ int main(int argc, char *argv[]) {
 }
 
 // main loop
-// return 1 (true) if user cheated
+// returns whether or not the user cheated
 bool startGame(const char *text) {
   GameContext ctx;
   createGameCtx(&ctx, text);
@@ -55,13 +55,15 @@ bool startGame(const char *text) {
     if (pollChar(&c) == 1)
       continue;
 
-    isBackspace = c == 127 || c == 8;
-    isNextPage = c == ']' && !hasEscaped;
+    // check these first so we dont trigger isPrevPage and isPrintable on
+    // the '[' thats part of the escape sequence
     isPrevPage = c == '[' && !hasEscaped;
     isPrintable = isprint(c) && !hasEscaped;
 
-    // catch escape sequence
+    // catch escape sequence (and check the other flags)
     hasEscaped = isEscaped(c);
+    isBackspace = c == 127 || c == 8;
+    isNextPage = c == ']' && !hasEscaped;
 
     // cursor/page movement
     if (hasEscaped)

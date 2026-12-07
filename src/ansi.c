@@ -55,7 +55,7 @@ void restoreScreen(void) {
 
 // detect if escape sequence was inputted (arrow keys etc.)
 // check if ESC (27) and '[' (91) were pressed first
-// this only works if called sequentially
+// this only works if called on sequential input
 bool isEscaped(char c) {
   static bool escaped = false;
   static bool bracket = false;

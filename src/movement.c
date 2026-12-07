@@ -1,10 +1,10 @@
 #include "movement.h"
 
-// assuming ESC was caught beforehand
+// assuming the escape char (ESC + '[') was caught beforehand
 size_t handleMovement(char c, size_t pos, const TypingInfo *typing,
                       const DisplayInfo *disp) {
-  // ESC + {A,B,C,D} maps to arrow keys
-  // if ESC wasnt caught then literal ABCD would move the cursor
+  // ESC + '[' + {A,B,C,D} maps to arrow keys
+  // if the escape char wasnt caught then literal ABCD would move the cursor
   bool up = c == 'A';
   bool down = c == 'B';
   bool right = c == 'C';
@@ -69,8 +69,7 @@ size_t moveY(size_t pos, int dir, const TypingInfo *typing,
 size_t moveX(size_t pos, int dir, const TypingInfo *typing,
              const DisplayInfo *disp) {
   // skip trailing newlines when moving left
-  // dont need to skip leading newlines
-  // since thats handled in the main loop
+  // handleInput in main takes care of leading newlines
   if (dir < 0)
     while (pos + dir > 0 && typing->text[pos + dir] == '\n')
       dir--;
