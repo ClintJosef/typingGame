@@ -16,7 +16,7 @@ maxLetters = 10
 wordsSrc = /usr/share/dict/words
 wordsDir = words
 # words/{upper,lower}.txt
-allWords = $(addprefix $(wordsDir)/,$(addsuffix .txt,upper lower))
+allWords = $(wordsDir)/upper.txt $(wordsDir)/lower.txt
 
 # Just for pretty output
 BOLD = \033[1m
@@ -24,14 +24,13 @@ RESET = \033[0m
 
 CC = gcc
 # Compiler flags
-# define _POSIX_C_SOURCE to expose the definitions needed (ex. flockfile in stdio.h)
+# latest _POSIX_C_SOURCE for needed function definitions
 # -MMD and -MP generate header targets (.d files)
 # -MF is where they should go
 CFLAGS = -g -std=c23 -D_POSIX_C_SOURCE=202405L
 CFLAGS += -Wall -MMD -MP -MF $(depsDir)/$*.d
 # Preprocessor flags
-# Search outputDir for resources to include
-CPPFLAGS = --embed-dir=.
+CPPFLAGS = --embed-dir=. -Iinclude
 # Linker flags
 LDFLAGS =
 # Libraries to link with
