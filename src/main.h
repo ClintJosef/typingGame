@@ -14,14 +14,14 @@
 #define TEXT_OFFSET         4
 
 #define CURRENT_TIME        time(NULL)
-#define DEFAULT_TEXT_SIZE   \
-((TextSize) {               \
-  .paragraphs = 2,          \
-  .minSntn = 3,             \
-  .maxSntn = 5,             \
-  .minWordSntn = 4,         \
-  .maxWordSntn = 6,         \
-})
+#define DEFAULT_TEXT_SIZE \
+  ((TextSize) { \
+    .paragraphs = 2, \
+    .minSntn = 3, \
+    .maxSntn = 5, \
+    .minWordSntn = 4, \
+    .maxWordSntn = 6, \
+  })
 
 typedef struct {
   TypingInfo typing;
@@ -36,11 +36,13 @@ typedef struct {
 bool startGame(const char *text);
 void createGameCtx(GameContext *ctx, const char *text);
 void destroyGameCtx(GameContext *ctx);
-size_t handlePageFlip(GameContext *ctx, int dir);
 size_t handleDeletion(size_t userPos, size_t pageOffset, TypingInfo *typing,
                       UserStats *userStats);
 size_t handleInput(char c, size_t userPos, size_t pageOffset,
                    TypingInfo *typing, UserStats *userStats);
+size_t handlePageFlip(GameContext *ctx, int dir);
+size_t handleMovement(char c, size_t pos, const TypingInfo *typing,
+                      const DisplayInfo *disp);
 void endGame(bool cheated);
 
 #endif

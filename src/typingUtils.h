@@ -43,10 +43,20 @@ typedef struct {
   size_t *lineOffsets;
 } DisplayInfo;
 
+// woah function pointer
+typedef size_t (*MoveFunc)(size_t, int, const TypingInfo *,
+                           const DisplayInfo *);
+
 void setCheatThreshold(int threshold);
 void checkCheating(double wpm);
 bool hasWon(const UserStats *userStats);
 bool isCheating(void);
+
+size_t moveX(size_t pos, int dir, const TypingInfo *typing,
+             const DisplayInfo *disp);
+size_t moveY(size_t pos, int dir, const TypingInfo *typing,
+             const DisplayInfo *disp);
+int wrap(int a, int min, int max);
 
 size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box);
 void getPage(TypingInfo *typing, const DisplayInfo *disp);

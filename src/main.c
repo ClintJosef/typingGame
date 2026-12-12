@@ -2,7 +2,6 @@
 #include "args.h"
 #include "draw.h"
 #include "main.h"
-#include "movement.h"
 #include "stopwatch.h"
 #include "termUtils.h"
 #include "textGen.h"
@@ -223,6 +222,25 @@ size_t handlePageFlip(GameContext *ctx, int dir) {
   funlockfile(stdout);
 
   return pageOffset;
+}
+
+// assuming the escape char (ESC + '[') was caught beforehand
+// returns the new user pos
+size_t handleMovement(char c, size_t pos, const TypingInfo *typing,
+                      const DisplayInfo *disp) {
+  // ESC + '[' + {A,B,C,D} maps to arrow keys
+  // if the escape char wasnt caught then literal ABCD would move the cursor
+  bool up = c == 'A';
+  bool down = c == 'B';
+  bool right = c == 'C';
+  bool left = c == 'D';
+
+  if (!(up || down || right || left))
+    return pos;
+
+  MoveFunc moveFunc = left || right ? moveX : moveY;
+  int dir = right || down ? 1 : -1;
+  return moveFunc(pos, dir, typing, disp);
 }
 
 void endGame(bool cheated) {
