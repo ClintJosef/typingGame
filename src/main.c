@@ -192,6 +192,26 @@ size_t handleInput(char c, size_t userPos, size_t pageOffset,
   return userPos;
 }
 
+// assuming the escape char (ESC + '[') was caught beforehand
+// returns the new user pos
+size_t handleMovement(char c, size_t userPos, const TypingInfo *typing,
+                      const DisplayInfo *disp) {
+  // ESC + '[' + {A,B,C,D} maps to arrow keys
+  // if the escape char wasnt caught then literal ABCD would move the cursor
+  bool up = c == 'A';
+  bool down = c == 'B';
+  bool right = c == 'C';
+  bool left = c == 'D';
+
+  if (!(up || down || right || left))
+    return userPos;
+
+  MoveFunc moveFunc = left || right ? moveX : moveY;
+  int dir = right || down ? 1 : -1;
+
+  return moveFunc(userPos, dir, typing, disp);
+}
+
 // only function that actually needs the whole context
 // returns the page offset of the new current page
 size_t handlePageFlip(GameContext *ctx, int dir) {
@@ -222,25 +242,6 @@ size_t handlePageFlip(GameContext *ctx, int dir) {
   funlockfile(stdout);
 
   return pageOffset;
-}
-
-// assuming the escape char (ESC + '[') was caught beforehand
-// returns the new user pos
-size_t handleMovement(char c, size_t pos, const TypingInfo *typing,
-                      const DisplayInfo *disp) {
-  // ESC + '[' + {A,B,C,D} maps to arrow keys
-  // if the escape char wasnt caught then literal ABCD would move the cursor
-  bool up = c == 'A';
-  bool down = c == 'B';
-  bool right = c == 'C';
-  bool left = c == 'D';
-
-  if (!(up || down || right || left))
-    return pos;
-
-  MoveFunc moveFunc = left || right ? moveX : moveY;
-  int dir = right || down ? 1 : -1;
-  return moveFunc(pos, dir, typing, disp);
 }
 
 void endGame(bool cheated) {

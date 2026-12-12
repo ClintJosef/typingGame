@@ -40,9 +40,9 @@ size_t handleDeletion(size_t userPos, size_t pageOffset, TypingInfo *typing,
                       UserStats *userStats);
 size_t handleInput(char c, size_t userPos, size_t pageOffset,
                    TypingInfo *typing, UserStats *userStats);
-size_t handlePageFlip(GameContext *ctx, int dir);
-size_t handleMovement(char c, size_t pos, const TypingInfo *typing,
+size_t handleMovement(char c, size_t userPos, const TypingInfo *typing,
                       const DisplayInfo *disp);
+size_t handlePageFlip(GameContext *ctx, int dir);
 void endGame(bool cheated);
 
 #endif
