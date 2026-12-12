@@ -3,14 +3,15 @@ outputDir = build
 programName = typingGame
 result = $(outputDir)/$(programName)
 
+# Code
 sourceDir = src
 sources = $(wildcard $(sourceDir)/*.c) 
 objDir = $(outputDir)/obj
 depsDir = $(outputDir)/deps
-# string substitution to create build targets (.o and .d files)
 objects = $(patsubst $(sourceDir)/%.c,$(objDir)/%.o,$(sources))
 dependencies = $(patsubst $(sourceDir)/%.c,$(depsDir)/%.d,$(sources))
 
+# Assets
 minLetters = 3
 maxLetters = 10
 assetsDir = assets
@@ -37,7 +38,7 @@ LDFLAGS =
 LDLIBS = -lm
 
 # In case i have files named after the targets
-.PHONY: all words clean
+.PHONY: all words clean cleanWords
 # Don't run with -j
 .NOTPARALEL:
 
@@ -91,3 +92,7 @@ $(wordsDir):
 clean:
 	@rm -rf $(outputDir)
 	@printf "$(BOLD)Deleted build files$(RESET)\n\n"
+
+cleanWords:
+	@rm -f $(words)
+	@printf "$(BOLD)Deleted words$(RESET)\n\n"
