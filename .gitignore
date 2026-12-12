@@ -1,5 +1,5 @@
 .ccls-cache/
-**/**.DS_STORE
+.DS_Store
 build/
 compile_commands.json
 test.c
