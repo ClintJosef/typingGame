@@ -30,11 +30,11 @@ bool isCheating(void) {
 
 // if user typed the whole text correctly
 bool hasWon(const UserStats *userStats) {
-  return userStats->correct >= userStats->textLen;
+  return userStats->correct >= userStats->required;
 }
 
 // move cursor up/down
-size_t moveY(size_t pos, int dir, const TypingInfo *typing,
+size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
              const DisplayInfo *disp) {
   static int savedCol = 0;
   static int currPage = 0;
@@ -52,8 +52,8 @@ size_t moveY(size_t pos, int dir, const TypingInfo *typing,
   currPage = page;
 
   // user position
-  size_t line = findLine(pos, disp);
-  int col = pos - disp->lineOffsets[line];
+  size_t line = findLine(userPos, disp);
+  int col = userPos - disp->lineOffsets[line];
   int lineLen = getLineLength(line, textLen, disp);
   if (lineLen > savedCol)
     savedCol = col;
@@ -79,10 +79,11 @@ size_t moveY(size_t pos, int dir, const TypingInfo *typing,
 }
 
 // move cursor left/right
-size_t moveX(size_t pos, int dir, const TypingInfo *typing,
+size_t moveX(size_t userPos, int dir, const TypingInfo *typing,
              const DisplayInfo *disp) {
   size_t pageOffset = disp->pageOffsets[typing->currPage];
-  size_t newPos = wrap(pos + dir, pageOffset, pageOffset + typing->pageSize - 1);
+  size_t newPos = wrap(userPos + dir, pageOffset,
+                       pageOffset + typing->pageSize - 1);
 
   // skip untypeable characters
   while (!isprint(typing->text[newPos]))
@@ -124,7 +125,7 @@ size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box) {
   int lines = 1;
   int col = 0;
 
-  // all non-newline chars
+  // all typeable chars
   size_t charCount = 0;
 
   for (size_t i = 0; i < len; i++) {
@@ -176,7 +177,6 @@ size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box) {
   disp->pageOffsets = pageOffsets;
   disp->lineOffsets = lineOffsets;
   disp->pageLines = pageLines;
-  disp->pageHeight = pageHeight;
 
   // update current page
   getPage(typing, disp);
@@ -192,7 +192,7 @@ void getPage(TypingInfo *typing, const DisplayInfo *disp) {
   size_t end =
     currPage < pages ? disp->pageOffsets[currPage + 1] : typing->textLen;
 
-  typing->page = &typing->text[offset];
+  typing->pageOffset = offset;
   typing->pageSize = end - offset;
 }
 
@@ -241,7 +241,7 @@ void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
   tStats->avgWpm = (double)userStats->typed / 5 / elapsedTime * 60;
 
   double accuracy = (double)userStats->correct / userStats->typed * 100;
-  tStats->progress = (double)userStats->typed / userStats->textLen * 100;
+  tStats->progress = (double)userStats->typed / userStats->required * 100;
   // NaN and infinity check because userStats->typed can be 0
   tStats->accuracy = isfinite(accuracy) ? accuracy : 0;
 

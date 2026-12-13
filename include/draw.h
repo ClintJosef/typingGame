@@ -22,10 +22,10 @@ extern const Color STATE_COLORS[];
 Color getCharColor(CharState state);
 void drawBox(const Box *box);
 void clearBox(const Box *box);
-void updateDisplay(size_t pos, const TypingInfo *typing,
+void updateDisplay(size_t userPos, const TypingInfo *typing,
                    const DisplayInfo *disp, const Box *box);
 void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp);
-void displayInput(size_t pos, const TypingInfo *typing,
+void displayInput(size_t userPos, const TypingInfo *typing,
                   const DisplayInfo *disp, const Box *box);
 void displayTypingStats(const TypingStats *tStats);
 void displayTime(const char *fmtTime);

@@ -10,8 +10,7 @@ static char *progName = "typingGame";
 
 static int defaultSeed;
 static TextSize defaultTsz;
-static bool seedSet = false;
-static bool tszSet = false;
+static bool defaultsSet = false;
 
 // read stdin first, if its empty then parse the args
 char *parseArgs(int argc, char *argv[]) {
@@ -26,7 +25,7 @@ char *parseArgs(int argc, char *argv[]) {
   }
 
   // defaults for text generation
-  if (!seedSet || !tszSet)
+  if (!defaultsSet)
     exit(EXIT_FAILURE);
   TextSize tsz = defaultTsz;
   int seed = defaultSeed;
@@ -154,12 +153,8 @@ void usage(bool invalid) {
   exit(invalid);
 }
 
-void setDefaultSeed(int seed) {
+void setDefaultArgs(int seed, const TextSize *tsz) {
   defaultSeed = seed;
-  seedSet = true;
-}
-
-void setDefaultTsz(const TextSize *tsz) {
   defaultTsz = *tsz;
-  tszSet = true;
+  defaultsSet = true;
 }

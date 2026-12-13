@@ -9,7 +9,6 @@ char *readStdin(void);
 int parseIntOrExit(char *str);
 void validateTsz(const TextSize *tsz);
 void usage(bool invalid);
-void setDefaultSeed(int seed);
-void setDefaultTsz(const TextSize *tsz);
+void setDefaultArgs(int seed, const TextSize *tsz);
 
 #endif

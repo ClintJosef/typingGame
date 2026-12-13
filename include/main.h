@@ -36,13 +36,12 @@ typedef struct {
 bool startGame(const char *text);
 void createGameCtx(GameContext *ctx, const char *text);
 void destroyGameCtx(GameContext *ctx);
-size_t handleDeletion(size_t userPos, size_t pageOffset, TypingInfo *typing,
-                      UserStats *userStats);
-size_t handleInput(char c, size_t userPos, size_t pageOffset,
-                   TypingInfo *typing, UserStats *userStats);
-size_t handleMovement(char c, size_t userPos, const TypingInfo *typing,
-                      const DisplayInfo *disp);
-size_t handlePageFlip(GameContext *ctx, int dir);
+size_t handleMovement(char c, size_t userPos,
+                      const TypingInfo *typing, const DisplayInfo *disp);
+void handlePageFlip(GameContext *ctx, int dir);
+size_t handleDeletion(size_t userPos, TypingInfo *typing, UserStats *userStats);
+size_t handleInput(char c, size_t userPos, TypingInfo *typing,
+                   UserStats *userStats);
 void endGame(bool cheated);
 
 #endif

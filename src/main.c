@@ -16,10 +16,9 @@ int main(int argc, char *argv[]) {
   // setup
   setCheatThreshold(CHEAT_THRESHOLD);
   setMaxBufSize(MAX_BUF_SIZE);
-  setDefaultSeed(CURRENT_TIME);
-  setDefaultTsz(&DEFAULT_TEXT_SIZE);
+  setDefaultArgs(CURRENT_TIME, &DEFAULT_TEXT_SIZE);
   char *text = parseArgs(argc, argv);
-  init();
+  initTerm();
 
   // game itself
   startStopwatch(TICK_MS, STATS_TICKS);
@@ -29,7 +28,7 @@ int main(int argc, char *argv[]) {
   free(text);
   killStopWatch();
   endGame(result);
-  cleanup();
+  restoreTerm();
 }
 
 // main loop
@@ -37,6 +36,7 @@ int main(int argc, char *argv[]) {
 bool startGame(const char *text) {
   GameContext ctx;
   createGameCtx(&ctx, text);
+  updateStats(&ctx.userStats);
 
   // intial text (lock stdout from stopwatch before writing)
   flockfile(stdout);
@@ -46,13 +46,11 @@ bool startGame(const char *text) {
   funlockfile(stdout);
 
   char c;
-  size_t pageOffset = 0;
   bool hasEscaped = false;
   bool isNextPage, isPrevPage, isBackspace, isPrintable;
 
   while (!hasWon(&ctx.userStats)) {
-    if (pollChar(&c) == 1)
-      continue;
+    c = getCharAndClearBuffer();
 
     // check these first so we dont trigger isPrevPage and isPrintable on
     // the '[' thats part of the escape sequence
@@ -69,16 +67,14 @@ bool startGame(const char *text) {
       ctx.userPos = handleMovement(c, ctx.userPos, &ctx.typing, &ctx.disp);
     else if (isNextPage || isPrevPage) {
       int dir = isNextPage ? 1 : -1;
-      pageOffset = handlePageFlip(&ctx, dir);
+      handlePageFlip(&ctx, dir);
     }
 
     // actual input
     else if (isBackspace)
-      ctx.userPos = handleDeletion(ctx.userPos, pageOffset,
-                                   &ctx.typing, &ctx.userStats);
+      ctx.userPos = handleDeletion(ctx.userPos, &ctx.typing, &ctx.userStats);
     else if (isPrintable)
-      ctx.userPos = handleInput(c, ctx.userPos, pageOffset,
-                                &ctx.typing, &ctx.userStats);
+      ctx.userPos = handleInput(c, ctx.userPos, &ctx.typing, &ctx.userStats);
 
     // redraw
     flockfile(stdout);
@@ -91,11 +87,11 @@ bool startGame(const char *text) {
       break;
   }
 
-  // let the stopwatch breathe
-  sleep(1);
-
   // cleanup
   destroyGameCtx(&ctx);
+
+  // give the stopwatch thread some time to process the user stats
+  sleep(1);
 
   return isCheating();
 }
@@ -113,6 +109,7 @@ void createGameCtx(GameContext *ctx, const char *text) {
     .charStates = charStates,
   };
 
+  // paging (stored in DisplayInfo) based on the terminal size
   WinSize winSize = getWinSize();
   ctx->box = (Box) {
     .x = 1,
@@ -122,10 +119,11 @@ void createGameCtx(GameContext *ctx, const char *text) {
   };
   size_t validChars = getPages(&ctx->disp, &ctx->typing, &ctx->box);
 
+  // to be passed to the stopwatch thread for processing
   ctx->userStats = (UserStats) {
     .typed = 0,
     .correct = 0,
-    .textLen = validChars,
+    .required = validChars,
   };
 
   ctx->pagePositions = calloc(ctx->disp.pages + 1, sizeof(int));
@@ -141,55 +139,6 @@ void destroyGameCtx(GameContext *ctx) {
   free(ctx->disp.pageLines);
 
   free(ctx->pagePositions);
-}
-
-// returns the new user pos
-size_t handleDeletion(size_t userPos, size_t pageOffset, TypingInfo *typing,
-                      UserStats *userStats) {
-  if (userPos - pageOffset < 1)
-    return userPos;
-
-  // handle deleting newlines first
-  while (userPos - pageOffset > 0 && typing->text[userPos - 1] == '\n')
-    userPos--;
-
-  // normal deletion
-  if (userPos - pageOffset > 0) {
-    userPos--;
-    if (typing->charStates[userPos] == CORRECT)
-      userStats->correct--;
-    if (typing->charStates[userPos] != UNTYPED)
-      userStats->typed--;
-    typing->charStates[userPos] = UNTYPED;
-  }
-
-  return userPos;
-}
-
-// returns the new user pos
-size_t handleInput(char c, size_t userPos, size_t pageOffset,
-                   TypingInfo *typing, UserStats *userStats) {
-  // if the cursor is not within the current page
-  if (userPos - pageOffset >= typing->pageSize)
-    return userPos;
-
-  // match chars
-  if (c == typing->text[userPos]) {
-    typing->charStates[userPos] = CORRECT;
-    userStats->correct++;
-  }
-  else
-    typing->charStates[userPos] = INCORRECT;
-
-  typing->userInput[userPos] = c;
-  userPos++;
-  userStats->typed++;
-
-  // skip leading newlines
-  while (userPos < typing->textLen && typing->text[userPos] == '\n')
-    typing->userInput[userPos++] = '\n';
-
-  return userPos;
 }
 
 // assuming the escape char (ESC + '[') was caught beforehand
@@ -213,35 +162,83 @@ size_t handleMovement(char c, size_t userPos, const TypingInfo *typing,
 }
 
 // only function that actually needs the whole context
-// returns the page offset of the new current page
-size_t handlePageFlip(GameContext *ctx, int dir) {
+// saves the user's current page position, then moves to the next/prev page
+void handlePageFlip(GameContext *ctx, int dir) {
   const DisplayInfo *disp = &ctx->disp;
   // only one page
-  // page one always at offset 0
   if (disp->pages < 1)
-    return 0;
+    return;
 
   TypingInfo *typing = &ctx->typing;
-  size_t pageOffset = disp->pageOffsets[typing->currPage];
-  size_t userPos = ctx->userPos;
 
   // save page position
-  ctx->pagePositions[typing->currPage] = userPos - pageOffset;
+  ctx->pagePositions[typing->currPage] = ctx->userPos - typing->pageOffset;
 
   // flip page
   typing->currPage = wrap(typing->currPage + dir, 0, disp->pages);
-  userPos = pageOffset = disp->pageOffsets[typing->currPage];
   getPage(typing, disp);
 
-  // restore page position
-  ctx->userPos = userPos + ctx->pagePositions[typing->currPage];
+  // restore page position (and skip leading newlines)
+  ctx->userPos = typing->pageOffset + ctx->pagePositions[typing->currPage];
+  while (typing->text[ctx->userPos] == '\n')
+    ctx->userPos++;
 
   // erase current page from the screen
   flockfile(stdout);
   clearBox(&ctx->box);
   funlockfile(stdout);
+}
 
-  return pageOffset;
+// returns the new user pos
+size_t handleDeletion(size_t userPos, TypingInfo *typing,
+                      UserStats *userStats) {
+  size_t pageOffset = typing->pageOffset;
+  if (userPos - pageOffset < 1)
+    return userPos;
+
+  // handle deleting newlines first
+  while (userPos - pageOffset > 0 && typing->text[userPos - 1] == '\n')
+    userPos--;
+
+  // normal deletion
+  if (userPos - pageOffset > 0) {
+    userPos--;
+    if (typing->charStates[userPos] == CORRECT)
+      userStats->correct--;
+    if (typing->charStates[userPos] != UNTYPED)
+      userStats->typed--;
+    typing->charStates[userPos] = UNTYPED;
+  }
+
+  return userPos;
+}
+
+// returns the new user pos
+size_t handleInput(char c, size_t userPos, TypingInfo *typing,
+                   UserStats *userStats) {
+  size_t pageOffset = typing->pageOffset;
+
+  // if the cursor is not within the current page
+  if (userPos - pageOffset >= typing->pageSize || userPos < pageOffset)
+    return userPos;
+
+  // match chars
+  if (c == typing->text[userPos]) {
+    typing->charStates[userPos] = CORRECT;
+    userStats->correct++;
+  }
+  else
+    typing->charStates[userPos] = INCORRECT;
+
+  typing->userInput[userPos] = c;
+  userPos++;
+  userStats->typed++;
+
+  // skip leading newlines
+  while (userPos < typing->textLen && typing->text[userPos] == '\n')
+    typing->userInput[userPos++] = '\n';
+
+  return userPos;
 }
 
 void endGame(bool cheated) {

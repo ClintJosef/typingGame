@@ -80,17 +80,17 @@ void msToTs(long long ms, struct timespec *ts) {
   ts->tv_nsec = nseconds;
 }
 
-// convert timespec to time in timeSeconds
+// convert timespec to time in seconds
 double tsToDouble(const struct timespec *ts) {
   return (double)ts->tv_sec + (double)ts->tv_nsec / 1e9;
 }
 
 // format seconds to a time string
-// definitely unnecessary, but i think its neat
-// also, returned string is on the heap -> should be freed
+// definitely unnecessary but i think its neat
+// also, returned string should be freed by the caller
 char *formatTime(double timeSeconds) {
   // initial size (tested with INT32_MAX seconds to be big enough)
-  static const int MAX_BUF_SIZE = 128;
+  static constexpr int MAX_BUF_SIZE = 128;
 
   int secondsRounded = (int) timeSeconds;
 

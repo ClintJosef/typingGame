@@ -13,7 +13,7 @@ typedef enum { UNTYPED = 0, INCORRECT, CORRECT } CharState;
 typedef struct {
   size_t correct;
   size_t typed;
-  size_t textLen;
+  size_t required;
 } UserStats;
 
 typedef struct {
@@ -24,23 +24,22 @@ typedef struct {
 } TypingStats;
 
 typedef struct {
-  char *userInput;
+  CharState *charStates;
   const char *text;
+  char *userInput;
   size_t textLen;
+  size_t pageOffset;
   int currPage;
   int pageSize;
-  const char *page;
-  CharState *charStates;
 } TypingInfo;
 
 typedef struct {
+  size_t *pageOffsets;
+  size_t *lineOffsets;
+  int *pageLines;
   int textOffset;
   int pages;
   int lines;
-  int pageHeight;
-  int *pageLines;
-  size_t *pageOffsets;
-  size_t *lineOffsets;
 } DisplayInfo;
 
 // woah function pointer
@@ -52,9 +51,9 @@ void checkCheating(double wpm);
 bool hasWon(const UserStats *userStats);
 bool isCheating(void);
 
-size_t moveX(size_t pos, int dir, const TypingInfo *typing,
+size_t moveX(size_t userPos, int dir, const TypingInfo *typing,
              const DisplayInfo *disp);
-size_t moveY(size_t pos, int dir, const TypingInfo *typing,
+size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
              const DisplayInfo *disp);
 int wrap(int a, int min, int max);
 

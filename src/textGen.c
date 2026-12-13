@@ -9,6 +9,7 @@
   grep -P '^(?=.{3,10}$)[a-z]+$' /usr/share/dict/words > words/lower.txt
 
   adjust {3,10} for the length range of the words
+  or just use the Makefile and do 'make words'
 */
 
 // neat way to include resources introduced in c23 (also constexpr)
@@ -24,9 +25,9 @@ static constexpr char UPPER_WORDS[] = {
 
 // generate text of a specified size with a given seed
 char *generateText(int seed, const TextSize *tsz) {
-  WordsInfo lowerFi, upperFi;
-  getWordsInfo(&lowerFi, LOWER_WORDS);
-  getWordsInfo(&upperFi, UPPER_WORDS);
+  WordsInfo lowerWi, upperWi;
+  getWordsInfo(&lowerWi, LOWER_WORDS);
+  getWordsInfo(&upperWi, UPPER_WORDS);
 
   // initial size
   char *text = malloc(1);
@@ -45,11 +46,11 @@ char *generateText(int seed, const TextSize *tsz) {
 
       for (int k = 0; k < wordCount; k++) {
         char *word;
-        if (k > 0)
-          word = randomWord(LOWER_WORDS, &lowerFi);
-        else
+        if (k == 0)
           // first word
-          word = randomWord(UPPER_WORDS, &upperFi);
+          word = randomWord(UPPER_WORDS, &upperWi);
+        else
+          word = randomWord(LOWER_WORDS, &lowerWi);
 
         size = concat(&text, size, word);
         if (k < wordCount - 1) // no space at the end of a sentence
@@ -67,6 +68,12 @@ char *generateText(int seed, const TextSize *tsz) {
   }
 
   text[size] = '\0';
+
+  // cleanup
+  free(lowerWi.lineOffsets);
+  free(lowerWi.lineLengths);
+  free(upperWi.lineOffsets);
+  free(upperWi.lineLengths);
 
   return text;
 }
@@ -130,5 +137,5 @@ size_t concat(char **str, size_t size, const char *add) {
 
   memcpy(*str + size, add, addLen);
 
-  return newSize * sizeof(char);
+  return newSize;
 }

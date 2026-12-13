@@ -53,65 +53,58 @@ void clearBox(const Box *box) {
 }
 
 // display all text-related stuff
-void updateDisplay(size_t pos, const TypingInfo *typing,
+void updateDisplay(size_t userPos, const TypingInfo *typing,
                    const DisplayInfo *disp, const Box *box) {
   moveCursor(box->y, box->x + 1);
-  if (disp->pages >= 1)
-    displayPageInfo(typing, disp);
-  displayInput(pos, typing, disp, box);
+  displayPageInfo(typing, disp);
+  displayInput(userPos, typing, disp, box);
 }
 
 // colorizes each character based on their typing state
 // does not write past the box
-void displayInput(size_t pos, const TypingInfo *typing,
+void displayInput(size_t userPos, const TypingInfo *typing,
                   const DisplayInfo *disp, const Box *box) {
-  // assuming getPage was called
-  const char *text = typing->page;
-  char *userInput = typing->userInput;
-  int currPage = typing->currPage;
+  const char *text = typing->text;
+  const char *userInput = typing->userInput;
   int pageSize = typing->pageSize;
-  size_t userOffset = disp->pageOffsets[currPage];
+  size_t pageOffset = typing->pageOffset;
+  size_t pageEnd = pageSize + pageOffset;
 
   // box stuff
   int width = box->width;
-  int linePos = 0;
-  int line = 1;
+  int currCol = 0;
+  int currLine = 1;
   moveCursor(box->y + 1, box->x + 1);
 
-  size_t userPos;
-
-  // skip trailing newlines
-  int start = 0;
+  // skip leading newlines
+  size_t start = pageOffset;
   while (text[start] == '\n')
     start++;
-  if (pos - userOffset < start)
-    pos += start;
+  if (userPos < start)
+    userPos = start;
 
-  for (int i = start; i < pageSize; i++) {
-    userPos = i + userOffset;
+  for (size_t i = start; i < pageEnd; i++) {
+    // handle wraparound
+    int nextWord = strcspn(text + i, " .\n");
+    if (currCol + nextWord >= width - 2 || text[i] == '\n') {
+      currCol = 1;
+      currLine++;
 
-    // handle box wraparound
-    size_t wordEnd = strcspn(text + i, " .\n") + 1;
-    if (linePos + wordEnd >= width - 2 || text[i] == '\n') {
-      linePos = 1;
-      line++;
-
-      moveCursor(line + box->y, box->x + 1);
+      moveCursor(currLine + box->y, box->x + 1);
       if (text[i] == '\n') {
-        linePos--;
+        currCol--;
         continue;
       }
     }
-    else
-      linePos++;
+    currCol++;
 
-    bool atCursor = userPos == pos;
-    bool untyped = typing->charStates[userPos] == UNTYPED;
-    bool covered = isblank(userInput[userPos]) && !isblank(text[i]);
+    // actually displaying the text
+    bool atCursor = userPos == i;
+    bool untyped = typing->charStates[i] == UNTYPED;
+    bool covered = isblank(userInput[i]) && !isblank(text[i]);
 
-    Color color = getCharColor(typing->charStates[userPos]);
-    // show original text if either untyped or wouldve been covered by a space
-    char c = !untyped && !covered ? userInput[userPos] : text[i];
+    Color color = getCharColor(typing->charStates[i]);
+    char c = !untyped && !covered ? userInput[i] : text[i];
 
     // custom cursor
     if (atCursor)
@@ -134,8 +127,6 @@ void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
   for (int i = 0; i < prevDigits - currDigits; i++)
     TEXTF("%s", "─");
   prevDigits = currDigits;
-
-  printf("\r\n");
 }
 
 void displayTypingStats(const TypingStats *tStats) {
