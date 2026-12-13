@@ -222,6 +222,18 @@ size_t handleInput(char c, size_t userPos, TypingInfo *typing,
   if (userPos - pageOffset >= typing->pageSize || userPos < pageOffset)
     return userPos;
 
+  // check if this position has already been visited
+  CharState prevState = typing->charStates[userPos];
+  switch (prevState) {
+  case UNTYPED:
+    break;
+  case CORRECT:
+    userStats->correct--;
+  case INCORRECT:
+    userStats->typed--;
+    break;
+  }
+
   // match chars
   if (c == typing->text[userPos]) {
     typing->charStates[userPos] = CORRECT;
