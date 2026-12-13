@@ -52,18 +52,18 @@ void clearBox(const Box *box) {
   moveCursor(box->y + 1, box->x + 1);
 }
 
-// display all text-related stuff
+// paginglay all text-related stuff
 void updateDisplay(size_t userPos, const TypingInfo *typing,
-                   const DisplayInfo *disp, const Box *box) {
+                   const PagingInfo *paging, const Box *box) {
   moveCursor(box->y, box->x + 1);
-  displayPageInfo(typing, disp);
-  displayInput(userPos, typing, disp, box);
+  paginglayPageInfo(typing, paging);
+  paginglayInput(userPos, typing, paging, box);
 }
 
 // colorizes each character based on their typing state
 // does not write past the box
-void displayInput(size_t userPos, const TypingInfo *typing,
-                  const DisplayInfo *disp, const Box *box) {
+void paginglayInput(size_t userPos, const TypingInfo *typing,
+                  const PagingInfo *paging, const Box *box) {
   const char *text = typing->text;
   const char *userInput = typing->userInput;
   int pageSize = typing->pageSize;
@@ -98,7 +98,7 @@ void displayInput(size_t userPos, const TypingInfo *typing,
     }
     currCol++;
 
-    // actually displaying the text
+    // actually paginglaying the text
     bool atCursor = userPos == i;
     bool untyped = typing->charStates[i] == UNTYPED;
     bool covered = isblank(userInput[i]) && !isblank(text[i]);
@@ -116,11 +116,11 @@ void displayInput(size_t userPos, const TypingInfo *typing,
   }
 }
 
-void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
+void paginglayPageInfo(const TypingInfo *typing, const PagingInfo *paging) {
   static int prevDigits = 1;
 
   int currPage = typing->currPage + 1;
-  TEXTF("┤Page %d of %d├", currPage, disp->pages + 1);
+  TEXTF("┤Page %d of %d├", currPage, paging->pages + 1);
 
   // since we're not clearing the box borders we have to redraw the lines to the right
   int currDigits = DIGITS(currPage);
@@ -129,12 +129,12 @@ void displayPageInfo(const TypingInfo *typing, const DisplayInfo *disp) {
   prevDigits = currDigits;
 }
 
-void displayTypingStats(const TypingStats *tStats) {
+void paginglayTypingStats(const TypingStats *tStats) {
   eraseLine();
   TEXTF("Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%",
         tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
 }
 
-void displayTime(const char *fmtTime) {
+void paginglayTime(const char *fmtTime) {
   TEXTF("Elapsed: %s\n", fmtTime);
 }

@@ -40,28 +40,29 @@ typedef struct {
   int textOffset;
   int pages;
   int lines;
-} DisplayInfo;
+} PagingInfo;
 
 // woah function pointer
-typedef size_t (*MoveFunc)(size_t, int, const TypingInfo *,
-                           const DisplayInfo *);
+typedef size_t (*MoveFunc)(size_t, int,
+                           const TypingInfo *, const PagingInfo *);
 
 void setCheatThreshold(int threshold);
 void checkCheating(double wpm);
 bool hasWon(const UserStats *userStats);
 bool isCheating(void);
 
-size_t moveX(size_t userPos, int dir, const TypingInfo *typing,
-             const DisplayInfo *disp);
-size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
-             const DisplayInfo *disp);
+size_t moveX(size_t userPos, int dir,
+             const TypingInfo *typing, const PagingInfo *paging);
+size_t moveY(size_t userPos, int dir,
+             const TypingInfo *typing, const PagingInfo *paging);
 int wrap(int a, int min, int max);
 
-size_t getPages(DisplayInfo *disp, TypingInfo *typing, const Box *box);
-void getPage(TypingInfo *typing, const DisplayInfo *disp);
-int getPageSize(const TypingInfo *typing, const DisplayInfo *disp);
-int findLine(size_t pos, const DisplayInfo *disp);
-int getLineLength(int line, size_t textLen, const DisplayInfo *disp);
+size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box);
+void getPage(TypingInfo *typing, const PagingInfo *paging);
+int getPageSize(const TypingInfo *typing, const PagingInfo *paging);
+int findLine(size_t pos, const PagingInfo *paging);
+int getLineLength(int line, size_t textLen, const PagingInfo *paging);
+
 void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
                           double elapsedTime);
 

@@ -41,7 +41,7 @@ bool startGame(const char *text) {
   // intial text (lock stdout from stopwatch before writing)
   flockfile(stdout);
   drawBox(&ctx.box);
-  updateDisplay(ctx.userPos, &ctx.typing, &ctx.disp, &ctx.box);
+  updateDisplay(ctx.userPos, &ctx.typing, &ctx.paging, &ctx.box);
   fflush(stdout);
   funlockfile(stdout);
 
@@ -64,7 +64,7 @@ bool startGame(const char *text) {
 
     // cursor/page movement
     if (hasEscaped)
-      ctx.userPos = handleMovement(c, ctx.userPos, &ctx.typing, &ctx.disp);
+      ctx.userPos = handleMovement(c, ctx.userPos, &ctx.typing, &ctx.paging);
     else if (isNextPage || isPrevPage) {
       int dir = isNextPage ? 1 : -1;
       handlePageFlip(&ctx, dir);
@@ -78,7 +78,7 @@ bool startGame(const char *text) {
 
     // redraw
     flockfile(stdout);
-    updateDisplay(ctx.userPos, &ctx.typing, &ctx.disp, &ctx.box);
+    updateDisplay(ctx.userPos, &ctx.typing, &ctx.paging, &ctx.box);
     fflush(stdout);
     funlockfile(stdout);
 
@@ -109,7 +109,7 @@ void createGameCtx(GameContext *ctx, const char *text) {
     .charStates = charStates,
   };
 
-  // paging (stored in DisplayInfo) based on the terminal size
+  // paging (stored in PagingInfo) based on the terminal size
   WinSize winSize = getWinSize();
   ctx->box = (Box) {
     .x = 1,
@@ -117,7 +117,7 @@ void createGameCtx(GameContext *ctx, const char *text) {
     .width = winSize.cols,
     .height = winSize.rows - TEXT_OFFSET + 1,
   };
-  size_t validChars = getPages(&ctx->disp, &ctx->typing, &ctx->box);
+  size_t validChars = getPages(&ctx->paging, &ctx->typing, &ctx->box);
 
   // to be passed to the stopwatch thread for processing
   ctx->userStats = (UserStats) {
@@ -126,7 +126,7 @@ void createGameCtx(GameContext *ctx, const char *text) {
     .required = validChars,
   };
 
-  ctx->pagePositions = calloc(ctx->disp.pages + 1, sizeof(int));
+  ctx->pagePositions = calloc(ctx->paging.pages + 1, sizeof(int));
   ctx->userPos = 0;
 }
 
@@ -134,9 +134,9 @@ void destroyGameCtx(GameContext *ctx) {
   free(ctx->typing.userInput);
   free(ctx->typing.charStates);
 
-  free(ctx->disp.pageOffsets);
-  free(ctx->disp.lineOffsets);
-  free(ctx->disp.pageLines);
+  free(ctx->paging.pageOffsets);
+  free(ctx->paging.lineOffsets);
+  free(ctx->paging.pageLines);
 
   free(ctx->pagePositions);
 }
@@ -144,7 +144,7 @@ void destroyGameCtx(GameContext *ctx) {
 // assuming the escape char (ESC + '[') was caught beforehand
 // returns the new user pos
 size_t handleMovement(char c, size_t userPos, const TypingInfo *typing,
-                      const DisplayInfo *disp) {
+                      const PagingInfo *paging) {
   // ESC + '[' + {A,B,C,D} maps to arrow keys
   // if the escape char wasnt caught then literal ABCD would move the cursor
   bool up = c == 'A';
@@ -158,15 +158,15 @@ size_t handleMovement(char c, size_t userPos, const TypingInfo *typing,
   MoveFunc moveFunc = left || right ? moveX : moveY;
   int dir = right || down ? 1 : -1;
 
-  return moveFunc(userPos, dir, typing, disp);
+  return moveFunc(userPos, dir, typing, paging);
 }
 
 // only function that actually needs the whole context
 // saves the user's current page position, then moves to the next/prev page
 void handlePageFlip(GameContext *ctx, int dir) {
-  const DisplayInfo *disp = &ctx->disp;
+  const PagingInfo *paging = &ctx->paging;
   // only one page
-  if (disp->pages < 1)
+  if (paging->pages < 1)
     return;
 
   TypingInfo *typing = &ctx->typing;
@@ -175,8 +175,8 @@ void handlePageFlip(GameContext *ctx, int dir) {
   ctx->pagePositions[typing->currPage] = ctx->userPos - typing->pageOffset;
 
   // flip page
-  typing->currPage = wrap(typing->currPage + dir, 0, disp->pages);
-  getPage(typing, disp);
+  typing->currPage = wrap(typing->currPage + dir, 0, paging->pages);
+  getPage(typing, paging);
 
   // restore page position (and skip leading newlines)
   ctx->userPos = typing->pageOffset + ctx->pagePositions[typing->currPage];

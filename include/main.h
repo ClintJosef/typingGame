@@ -25,7 +25,7 @@
 
 typedef struct {
   TypingInfo typing;
-  DisplayInfo disp;
+  PagingInfo paging;
   UserStats userStats;
   Box box;
 
@@ -37,7 +37,7 @@ bool startGame(const char *text);
 void createGameCtx(GameContext *ctx, const char *text);
 void destroyGameCtx(GameContext *ctx);
 size_t handleMovement(char c, size_t userPos,
-                      const TypingInfo *typing, const DisplayInfo *disp);
+                      const TypingInfo *typing, const PagingInfo *paging);
 void handlePageFlip(GameContext *ctx, int dir);
 size_t handleDeletion(size_t userPos, TypingInfo *typing, UserStats *userStats);
 size_t handleInput(char c, size_t userPos, TypingInfo *typing,
