@@ -2,6 +2,7 @@
 #include "args.h"
 #include "draw.h"
 #include "main.h"
+#include "safety.h"
 #include "stopwatch.h"
 #include "termUtils.h"
 #include "textGen.h"
@@ -99,8 +100,8 @@ bool startGame(const char *text) {
 void createGameCtx(GameContext *ctx, const char *text) {
   // lotta game info
   size_t size = strlen(text);
-  char *input = calloc(size + 1, sizeof(char));
-  CharState *charStates = calloc(size, sizeof(CharState));
+  char *input = callocOrFatal(size + 1, sizeof(char));
+  CharState *charStates = callocOrFatal(size, sizeof(CharState));
   ctx->typing = (TypingInfo) {
     .textLen = size,
     .currPage = 0,
@@ -126,7 +127,7 @@ void createGameCtx(GameContext *ctx, const char *text) {
     .required = validChars,
   };
 
-  ctx->pagePositions = calloc(ctx->paging.pages + 1, sizeof(int));
+  ctx->pagePositions = callocOrFatal(ctx->paging.pages + 1, sizeof(int));
   ctx->userPos = 0;
 }
 

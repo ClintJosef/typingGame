@@ -1,4 +1,5 @@
 #include "args.h"
+#include "safety.h"
 #include <getopt.h>
 #include <libgen.h>
 #include <stdio.h>
@@ -73,7 +74,7 @@ char *readStdin(void) {
   // initial size
   size_t capac = 1024;
   size_t len = 0;
-  char *buffer = calloc(capac, sizeof(char));
+  char *buffer = callocOrFatal(capac, sizeof(char));
 
   // read n bytes until nothing can be read
   // append new data to the end (buffer + len)
@@ -85,15 +86,13 @@ char *readStdin(void) {
     // dynamically resize
     if (len >= capac) {
       capac *= 2;
-      buffer = realloc(buffer, sizeof(char) * capac);
+      buffer = reallocOrFatal(buffer, sizeof(char) * capac);
     }
   }
 
   // something went wrong
-  if (ferror(stdin) || len == 0) {
-    free(buffer);
-    return NULL;
-  }
+  if (ferror(stdin) || len == 0)
+    FATAL();
 
   buffer[len] = '\0';
   return buffer;

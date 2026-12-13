@@ -1,5 +1,6 @@
 #include "ansi.h"
 #include "draw.h"
+#include "safety.h"
 #include "termUtils.h"
 #include "typingUtils.h"
 #include <ctype.h>
@@ -116,9 +117,9 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
   size_t len = typing->textLen;
   size_t maxPages = len / pageHeight + 1;
 
-  size_t *lineOffsets = calloc(len + 1, sizeof(size_t));
-  size_t *pageOffsets = calloc(maxPages, sizeof(size_t));
-  int *pageLines = calloc(maxPages, sizeof(int));
+  size_t *lineOffsets = callocOrFatal(len + 1, sizeof(size_t));
+  size_t *pageOffsets = callocOrFatal(maxPages, sizeof(size_t));
+  int *pageLines = callocOrFatal(maxPages, sizeof(int));
 
   // start at page 0, line 0, at offset 0
   int pages = 1;

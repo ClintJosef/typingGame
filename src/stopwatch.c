@@ -1,6 +1,7 @@
 #include "stopwatch.h"
 #include "ansi.h"
 #include "draw.h"
+#include "safety.h"
 #include "typingUtils.h"
 #include <pthread.h>
 #include <stdatomic.h>
@@ -50,7 +51,8 @@ void killStopWatch(void) {
     return;
 
   running = false;
-  pthread_join(swThread, NULL);
+  if (pthread_join(swThread, NULL) != 0)
+    FATAL();
   stopped = true;
 }
 
@@ -59,11 +61,12 @@ void startStopwatch(long long tickMs, int statsTicks) {
   running = true;
   stopped = false;
 
-  SWThreadArgs *swArgs = malloc(sizeof(SWThreadArgs));
+  SWThreadArgs *swArgs = mallocOrFatal(sizeof(SWThreadArgs));
   swArgs->tickMs = tickMs;
   swArgs->statsTicks = statsTicks;
 
-  pthread_create(&swThread, NULL, stopwatchThread, swArgs);
+  if (pthread_create(&swThread, NULL, stopwatchThread, swArgs) != 0)
+    FATAL();
 }
 
 // update stats from other threads
@@ -103,7 +106,7 @@ char *formatTime(double timeSeconds) {
   int decimal = 100 * (timeSeconds - secondsRounded);
 
   int currSize = 0;
-  char *fmtTime = malloc(MAX_BUF_SIZE);
+  char *fmtTime = mallocOrFatal(MAX_BUF_SIZE);
 
   currSize += years > 0 ? sprintf(fmtTime + currSize, "%02d:", years) : 0;
   currSize += months > 0 ? sprintf(fmtTime + currSize, "%02d:", months) : 0;
@@ -116,7 +119,7 @@ char *formatTime(double timeSeconds) {
   currSize += sprintf(fmtTime + currSize, "%02d", decimal);
 
   // minimum size needed
-  fmtTime = realloc(fmtTime, currSize + 1);
+  fmtTime = reallocOrFatal(fmtTime, currSize + 1);
 
   return fmtTime;
 }

@@ -1,3 +1,4 @@
+#include "safety.h"
 #include "textGen.h"
 #include <stdlib.h>
 #include <string.h>
@@ -30,7 +31,7 @@ char *generateText(int seed, const TextSize *tsz) {
   getWordsInfo(&upperWi, UPPER_WORDS);
 
   // initial size
-  char *text = malloc(1);
+  char *text = mallocOrFatal(1);
   size_t size = 0;
 
   // set seed for random
@@ -85,7 +86,7 @@ char *randomWord(const char *words, const WordsInfo *wi) {
   size_t offset = wi->lineOffsets[line];
   size_t wordSize = wi->lineLengths[line];
 
-  char *word = calloc(wordSize + 1, sizeof(char));
+  char *word = callocOrFatal(wordSize + 1, sizeof(char));
   memcpy(word, &words[offset], wordSize);
 
   return word;
@@ -95,8 +96,8 @@ char *randomWord(const char *words, const WordsInfo *wi) {
 void getWordsInfo(WordsInfo *wi, const char *words) {
   // initial size
   size_t capac = 16;
-  size_t *offsets = calloc(capac, sizeof(size_t));
-  size_t *lineLengths = calloc(capac, sizeof(size_t));
+  size_t *offsets = callocOrFatal(capac, sizeof(size_t));
+  size_t *lineLengths = callocOrFatal(capac, sizeof(size_t));
   size_t line = 0;
 
   const char *wordPtr = words;
@@ -104,8 +105,8 @@ void getWordsInfo(WordsInfo *wi, const char *words) {
     // resize
     if (line == capac) {
       capac *= 2;
-      offsets = realloc(offsets, capac * sizeof(size_t));
-      lineLengths = realloc(lineLengths, capac * sizeof(size_t));
+      offsets = reallocOrFatal(offsets, capac * sizeof(size_t));
+      lineLengths = reallocOrFatal(lineLengths, capac * sizeof(size_t));
     }
 
     // index of the char before the next newline
@@ -133,7 +134,9 @@ void getWordsInfo(WordsInfo *wi, const char *words) {
 size_t concat(char **str, size_t size, const char *add) {
   size_t addLen = strlen(add);
   size_t newSize = size + addLen;
-  *str = realloc(*str, (newSize + 1) * sizeof(char));
+  char *temp = reallocOrFatal(*str, (newSize + 1) * sizeof(char));
+
+  *str = temp;
 
   memcpy(*str + size, add, addLen);
 

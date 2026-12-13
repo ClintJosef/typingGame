@@ -1,4 +1,5 @@
 #include "ansi.h"
+#include "safety.h"
 #include "termUtils.h"
 #include "typingUtils.h"
 #include <fcntl.h>
@@ -105,18 +106,16 @@ void restoreTerm(void) {
 }
 
 // polls a single char and, when needed, clears the input buffer
+// just carries on if either step fails
 char getCharAndClearBuffer(void) {
   static int currentBufSize = 0;
 
   char c;
-  if (read(getTty(), &c, 1) == -1)
-    // failed to read
-    return '\0';
+  read(getTty(), &c, 1);
 
   if (currentBufSize++ > maxBufSize) {
     currentBufSize = 0;
-    if (tcflush(getTty(), TCIFLUSH) == -1)
-      FATAL();
+    tcflush(getTty(), TCIFLUSH);
   }
 
   return c;
