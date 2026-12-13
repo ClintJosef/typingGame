@@ -150,8 +150,8 @@ static void *stopwatchThread(void *arg) {
 
     // first lines should be the stats
     moveCursor(1, 1);
-    paginglayTime(fmtTime);
-    paginglayTypingStats(&tStats);
+    displayTime(fmtTime);
+    displayTypingStats(&tStats);
     fflush(stdout);
 
     // now allow other threads (main) to write to it

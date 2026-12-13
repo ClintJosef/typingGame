@@ -24,10 +24,10 @@ void drawBox(const Box *box);
 void clearBox(const Box *box);
 void updateDisplay(size_t userPos, const TypingInfo *typing,
                    const PagingInfo *paging, const Box *box);
-void paginglayPageInfo(const TypingInfo *typing, const PagingInfo *paging);
-void paginglayInput(size_t userPos, const TypingInfo *typing,
+void displayPageInfo(const TypingInfo *typing, const PagingInfo *paging);
+void displayInput(size_t userPos, const TypingInfo *typing,
                   const PagingInfo *paging, const Box *box);
-void paginglayTypingStats(const TypingStats *tStats);
-void paginglayTime(const char *fmtTime);
+void displayTypingStats(const TypingStats *tStats);
+void displayTime(const char *fmtTime);
 
 #endif

@@ -52,17 +52,17 @@ void clearBox(const Box *box) {
   moveCursor(box->y + 1, box->x + 1);
 }
 
-// paginglay all text-related stuff
+// display all text-related stuff
 void updateDisplay(size_t userPos, const TypingInfo *typing,
                    const PagingInfo *paging, const Box *box) {
   moveCursor(box->y, box->x + 1);
-  paginglayPageInfo(typing, paging);
-  paginglayInput(userPos, typing, paging, box);
+  displayPageInfo(typing, paging);
+  displayInput(userPos, typing, paging, box);
 }
 
 // colorizes each character based on their typing state
 // does not write past the box
-void paginglayInput(size_t userPos, const TypingInfo *typing,
+void displayInput(size_t userPos, const TypingInfo *typing,
                   const PagingInfo *paging, const Box *box) {
   const char *text = typing->text;
   const char *userInput = typing->userInput;
@@ -98,7 +98,7 @@ void paginglayInput(size_t userPos, const TypingInfo *typing,
     }
     currCol++;
 
-    // actually paginglaying the text
+    // actually displaying the text
     bool atCursor = userPos == i;
     bool untyped = typing->charStates[i] == UNTYPED;
     bool covered = isblank(userInput[i]) && !isblank(text[i]);
@@ -116,7 +116,7 @@ void paginglayInput(size_t userPos, const TypingInfo *typing,
   }
 }
 
-void paginglayPageInfo(const TypingInfo *typing, const PagingInfo *paging) {
+void displayPageInfo(const TypingInfo *typing, const PagingInfo *paging) {
   static int prevDigits = 1;
 
   int currPage = typing->currPage + 1;
@@ -129,12 +129,12 @@ void paginglayPageInfo(const TypingInfo *typing, const PagingInfo *paging) {
   prevDigits = currDigits;
 }
 
-void paginglayTypingStats(const TypingStats *tStats) {
+void displayTypingStats(const TypingStats *tStats) {
   eraseLine();
   TEXTF("Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%",
         tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
 }
 
-void paginglayTime(const char *fmtTime) {
+void displayTime(const char *fmtTime) {
   TEXTF("Elapsed: %s\n", fmtTime);
 }
