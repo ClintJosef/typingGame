@@ -1,5 +1,5 @@
 # Terminal Typing Game I made in C!
-https://github.com/user-attachments/assets/f8bb5b1b-c2c2-4903-b508-f3b78fb06745
+https://github.com/user-attachments/assets/00a68708-e23f-465b-9a0d-4bd85cefad0e
 
 ## To run yourself:
 Clone the repo:
