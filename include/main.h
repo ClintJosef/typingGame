@@ -2,6 +2,7 @@
 #define MAIN_H
 
 #include "draw.h"
+#include "termUtils.h"
 #include "textGen.h"
 #include "typingUtils.h"
 #include <stdbool.h>
@@ -33,8 +34,8 @@ typedef struct {
   int *pagePositions;
 } GameContext;
 
-bool startGame(const char *text);
-void createGameCtx(GameContext *ctx, const char *text);
+bool startGame(GameContext *ctx);
+GameContext createGameCtx(const char *text, const WinSize *winSize);
 void destroyGameCtx(GameContext *ctx);
 size_t handleMovement(char c, size_t userPos,
                       const TypingInfo *typing, const PagingInfo *paging);

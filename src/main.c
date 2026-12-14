@@ -18,12 +18,15 @@ int main(int argc, char *argv[]) {
   setCheatThreshold(CHEAT_THRESHOLD);
   setMaxBufSize(MAX_BUF_SIZE);
   setDefaultArgs(CURRENT_TIME, &DEFAULT_TEXT_SIZE);
+
   char *text = parseArgs(argc, argv);
+  WinSize winSize = getWinSize();
+  GameContext ctx = createGameCtx(text, &winSize);
   initTerm();
 
   // game itself
   startStopwatch(TICK_MS, STATS_TICKS);
-  int result = startGame(text);
+  int result = startGame(&ctx);
 
   // cleanup
   free(text);
@@ -34,15 +37,13 @@ int main(int argc, char *argv[]) {
 
 // main loop
 // returns whether or not the user cheated
-bool startGame(const char *text) {
-  GameContext ctx;
-  createGameCtx(&ctx, text);
-  updateStats(&ctx.userStats);
+bool startGame(GameContext *ctx) {
+  updateStats(&ctx->userStats);
 
   // intial text (lock stdout from stopwatch before writing)
   flockfile(stdout);
-  drawBox(&ctx.box);
-  updateDisplay(ctx.userPos, &ctx.typing, &ctx.paging, &ctx.box);
+  drawBox(&ctx->box);
+  updateDisplay(ctx->userPos, &ctx->typing, &ctx->paging, &ctx->box);
   fflush(stdout);
   funlockfile(stdout);
 
@@ -50,7 +51,7 @@ bool startGame(const char *text) {
   bool hasEscaped = false;
   bool isNextPage, isPrevPage, isBackspace, isPrintable;
 
-  while (!hasWon(&ctx.userStats)) {
+  while (!hasWon(&ctx->userStats)) {
     c = getCharAndClearBuffer();
 
     // check these first so we dont trigger isPrevPage and isPrintable on
@@ -65,31 +66,28 @@ bool startGame(const char *text) {
 
     // cursor/page movement
     if (hasEscaped)
-      ctx.userPos = handleMovement(c, ctx.userPos, &ctx.typing, &ctx.paging);
+      ctx->userPos = handleMovement(c, ctx->userPos, &ctx->typing, &ctx->paging);
     else if (isNextPage || isPrevPage) {
       int dir = isNextPage ? 1 : -1;
-      handlePageFlip(&ctx, dir);
+      handlePageFlip(ctx, dir);
     }
 
     // actual input
     else if (isBackspace)
-      ctx.userPos = handleDeletion(ctx.userPos, &ctx.typing, &ctx.userStats);
+      ctx->userPos = handleDeletion(ctx->userPos, &ctx->typing, &ctx->userStats);
     else if (isPrintable)
-      ctx.userPos = handleInput(c, ctx.userPos, &ctx.typing, &ctx.userStats);
+      ctx->userPos = handleInput(c, ctx->userPos, &ctx->typing, &ctx->userStats);
 
     // redraw
     flockfile(stdout);
-    updateDisplay(ctx.userPos, &ctx.typing, &ctx.paging, &ctx.box);
+    updateDisplay(ctx->userPos, &ctx->typing, &ctx->paging, &ctx->box);
     fflush(stdout);
     funlockfile(stdout);
 
-    updateStats(&ctx.userStats);
+    updateStats(&ctx->userStats);
     if (isCheating())
       break;
   }
-
-  // cleanup
-  destroyGameCtx(&ctx);
 
   // give the stopwatch thread some time to process the user stats
   sleep(1);
@@ -97,12 +95,14 @@ bool startGame(const char *text) {
   return isCheating();
 }
 
-void createGameCtx(GameContext *ctx, const char *text) {
+GameContext createGameCtx(const char *text, const WinSize *winSize) {
+  GameContext ctx;
+
   // lotta game info
   size_t size = strlen(text);
   char *input = callocOrFatal(size + 1, sizeof(char));
   CharState *charStates = callocOrFatal(size, sizeof(CharState));
-  ctx->typing = (TypingInfo) {
+  ctx.typing = (TypingInfo) {
     .textLen = size,
     .currPage = 0,
     .userInput = input,
@@ -111,24 +111,25 @@ void createGameCtx(GameContext *ctx, const char *text) {
   };
 
   // paging (stored in PagingInfo) based on the terminal size
-  WinSize winSize = getWinSize();
-  ctx->box = (Box) {
+  ctx.box = (Box) {
     .x = 1,
     .y = TEXT_OFFSET,
-    .width = winSize.cols,
-    .height = winSize.rows - TEXT_OFFSET + 1,
+    .width = winSize->cols,
+    .height = winSize->rows - TEXT_OFFSET + 1,
   };
-  size_t validChars = getPages(&ctx->paging, &ctx->typing, &ctx->box);
+  size_t validChars = getPages(&ctx.paging, &ctx.typing, &ctx.box);
 
   // to be passed to the stopwatch thread for processing
-  ctx->userStats = (UserStats) {
+  ctx.userStats = (UserStats) {
     .typed = 0,
     .correct = 0,
     .required = validChars,
   };
 
-  ctx->pagePositions = callocOrFatal(ctx->paging.pages + 1, sizeof(int));
-  ctx->userPos = 0;
+  ctx.pagePositions = callocOrFatal(ctx.paging.pages + 1, sizeof(int));
+  ctx.userPos = 0;
+
+  return ctx;
 }
 
 void destroyGameCtx(GameContext *ctx) {

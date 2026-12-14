@@ -12,7 +12,7 @@
 #include <unistd.h>
 
 static struct termios old;
-static WinSize winSize;
+static WinSize winSize = {};
 
 static int maxBufSize = BUFSIZ;
 static int ttyFd = -1;
@@ -68,7 +68,6 @@ void initTerm(void) {
 
   // setup
   disableCanonicalInput();
-  updateWinSize();
   moveCursor(1, 1);
   hideCursor();
   eraseScreen();
@@ -125,7 +124,9 @@ void setMaxBufSize(int bufSize) {
   maxBufSize = bufSize;
 }
 
-WinSize getWinSize(void) {
+const WinSize getWinSize(void) {
+  if (winSize.cols < 1 || winSize.rows < 1)
+    updateWinSize();
   return winSize;
 }
 
