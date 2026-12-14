@@ -14,27 +14,33 @@
 */
 
 // neat way to include resources introduced in c23 (also constexpr)
-// apparently have to manually add the null-byte (was causing issues without it)
+// apparently have to manually src the null-byte (was causing issues without it)
 static constexpr char LOWER_WORDS[] = {
 #embed "words/lower.txt"
-  , '\0'
 };
 static constexpr char UPPER_WORDS[] = {
 #embed "words/upper.txt"
-  , '\0'
 };
+
+#pragma GCC diagnostic ignored "-Wdiscarded-qualifiers"
+static constexpr String LOWER_WORDS_STR = CREATE_STRING(LOWER_WORDS);
+static constexpr String UPPER_WORDS_STR = CREATE_STRING(UPPER_WORDS);
 
 // generate text of a specified size with a given seed
 char *generateText(int seed, const TextSize *tsz) {
   WordsInfo lowerWi, upperWi;
-  getWordsInfo(&lowerWi, LOWER_WORDS);
-  getWordsInfo(&upperWi, UPPER_WORDS);
+  getWordsInfo(&lowerWi, &LOWER_WORDS_STR);
+  getWordsInfo(&upperWi, &UPPER_WORDS_STR);
 
   // initial size
-  char *text = mallocOrFatal(1);
-  size_t size = 0;
+  size_t capac = 16;
+  String text = {
+    .str = mallocOrFatal(capac),
+    .size = capac,
+    .len = 0,
+  };
 
-  // set seed for random
+  // set seed
   srand(seed);
 
   for (int i = 0; i < tsz->paragraphs; i++) {
@@ -46,29 +52,26 @@ char *generateText(int seed, const TextSize *tsz) {
       int wordCount = RAND_RANGE(tsz->minWordSntn, tsz->maxWordSntn);
 
       for (int k = 0; k < wordCount; k++) {
-        char *word;
+        String word;
         if (k == 0)
           // first word
-          word = randomWord(UPPER_WORDS, &upperWi);
+          word = randomWord(&UPPER_WORDS_STR, &upperWi);
         else
-          word = randomWord(LOWER_WORDS, &lowerWi);
+          word = randomWord(&LOWER_WORDS_STR, &lowerWi);
 
-        size = concat(&text, size, word);
+        concat(&text, &word);
         if (k < wordCount - 1) // no space at the end of a sentence
-          size = concat(&text, size, " ");
-        free(word);
+          concatRaw(&text, " ", 1);
       }
 
-      size = concat(&text, size, "."); // end of sentence
+      concatRaw(&text, ".", 1); // end of sentence
       if (j < sntnCount - 1) // no space at the end of a paragraph
-        size = concat(&text, size, " ");
+        concatRaw(&text, " ", 1);
     }
 
     if (i < tsz->paragraphs - 1) // no newline after the last paragraph
-      size = concat(&text, size, "\n\n"); // end of paragraph
+      concatRaw(&text, "\n\n", 2); // end of paragraph
   }
-
-  text[size] = '\0';
 
   // cleanup
   free(lowerWi.lineOffsets);
@@ -76,32 +79,33 @@ char *generateText(int seed, const TextSize *tsz) {
   free(upperWi.lineOffsets);
   free(upperWi.lineLengths);
 
-  return text;
+  // result should be null-terminated
+  concatRaw(&text, "\0", 1);
+
+  return text.str;
 }
 
 // takes newline delimited words and their metadata (WordsInfo)
 // returns a random word
-char *randomWord(const char *words, const WordsInfo *wi) {
+String randomWord(const String *words, const WordsInfo *wi) {
   size_t line = RAND_RANGE(0, wi->lastLine);
   size_t offset = wi->lineOffsets[line];
-  size_t wordSize = wi->lineLengths[line];
+  size_t size = wi->lineLengths[line];
 
-  char *word = callocOrFatal(wordSize + 1, sizeof(char));
-  memcpy(word, &words[offset], wordSize);
-
-  return word;
+  return substring(words, offset, offset + size);
 }
 
-// count the number of lines (words) and their offset in a char array
-void getWordsInfo(WordsInfo *wi, const char *words) {
+// generate metadata (WordsInfo) on an array of newline separated words
+void getWordsInfo(WordsInfo *wi, const String *words) {
   // initial size
   size_t capac = 16;
   size_t *offsets = callocOrFatal(capac, sizeof(size_t));
   size_t *lineLengths = callocOrFatal(capac, sizeof(size_t));
   size_t line = 0;
 
-  const char *wordPtr = words;
-  while (*wordPtr != '\0') {
+  const char *ptr, *next;
+  ptr = next = words->str;
+  while (1) {
     // resize
     if (line == capac) {
       capac *= 2;
@@ -109,36 +113,58 @@ void getWordsInfo(WordsInfo *wi, const char *words) {
       lineLengths = reallocOrFatal(lineLengths, capac * sizeof(size_t));
     }
 
-    // index of the char before the next newline
-    size_t end = strcspn(wordPtr, "\n");
-    lineLengths[line] = end;
-
     // pointer arithmetic
-    // wordPtr = words + offset ('words' pointer advanced by the current offset)
-    // => offset = wordPtr - words
-    offsets[line] = wordPtr - words;
+    // ptr = words->str + offset (original pointer advanced by the current offset)
+    // => offset = ptr - words->str
+    size_t offset = ptr - words->str;
 
-    // next line (word)
-    wordPtr += end + 1;
+    // pointer to the next newline char
+    // NULL if none found till the end of the string
+    next = memchr(ptr, '\n', words->len - offset);
+    if (!next)
+      break;
+
+    // more pointer arithmetic
+    size_t end = next - ptr;
+    lineLengths[line] = end;
+    offsets[line] = offset;
+
+    // next word
+    ptr += end + 1;
     line++;
   }
 
   // fill the struct
-  wi->lastLine = line - 1; // last line index
+  wi->lastLine = line - 1;
   wi->lineOffsets = offsets;
   wi->lineLengths = lineLengths;
 }
 
-// automatically resizes the string before appending in-place
-// returns the new size
-size_t concat(char **str, size_t size, const char *add) {
-  size_t addLen = strlen(add);
-  size_t newSize = size + addLen;
-  char *temp = reallocOrFatal(*str, (newSize + 1) * sizeof(char));
+void concat(String *dest, const String *src) {
+  concatRaw(dest, src->str, src->len);
+}
 
-  *str = temp;
+// automatically resizes
+void concatRaw(String *dest, const char *src, size_t srcLen) {
+  size_t newLen = dest->len + srcLen;
+  if (newLen > dest->size) {
+    while (newLen > dest->size)
+      dest->size *= 2;
+    dest->str = reallocOrFatal(dest->str, dest->size);
+  }
+  memcpy(dest->str + dest->len, src, srcLen);
+  dest->len = newLen;
+}
 
-  memcpy(*str + size, add, addLen);
+// substring references the original string (no copy made)
+String substring(const String *src, size_t start, size_t end) {
+  end = MIN(end, src->len);
+  start = MIN(start, end);
+  size_t size = end - start;
 
-  return newSize;
+  return (String) {
+    .str = src->str + start,
+    .size = size,
+    .len = size
+  };
 }

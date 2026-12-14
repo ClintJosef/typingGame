@@ -4,6 +4,18 @@
 #include <stdlib.h>
 
 #define RAND_RANGE(min, max)    ((min) + rand() % ((max) - (min) + 1))
+#define MIN(x, y)               ((x) < (y) ? (x) : (y))
+#define CREATE_STRING(s) (String) { \
+    s, \
+    sizeof(s) - 1, \
+    sizeof(s) - 1 \
+  }
+
+typedef struct {
+  char *str;
+  size_t size;
+  size_t len;
+} String;
 
 typedef struct {
   size_t lastLine;
@@ -20,8 +32,10 @@ typedef struct {
 } TextSize;
 
 char *generateText(int seed, const TextSize *tsz);
-char *randomWord(const char *words, const WordsInfo *wi);
-void getWordsInfo(WordsInfo *wi, const char *words);
-size_t concat(char **text, size_t size, const char *add);
+String randomWord(const String *words, const WordsInfo *wi);
+void getWordsInfo(WordsInfo *wi, const String *words);
+void concat(String *dest, const String *src);
+void concatRaw(String *dest, const char *src, size_t srcSize);
+String substring(const String *src, size_t start, size_t end);
 
 #endif
