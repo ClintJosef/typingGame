@@ -1,4 +1,5 @@
 .ccls-cache/
+.cache/
 .DS_Store
 build/
 compile_commands.json
