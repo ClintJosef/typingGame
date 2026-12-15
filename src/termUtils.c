@@ -1,7 +1,6 @@
 #include "ansi.h"
 #include "safety.h"
 #include "termUtils.h"
-#include "typingUtils.h"
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
@@ -124,7 +123,7 @@ void setMaxBufSize(int bufSize) {
   maxBufSize = bufSize;
 }
 
-const WinSize getWinSize(void) {
+WinSize getWinSize(void) {
   if (winSize.cols < 1 || winSize.rows < 1)
     updateWinSize();
   return winSize;

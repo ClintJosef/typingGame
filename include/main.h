@@ -1,9 +1,8 @@
 #ifndef MAIN_H
 #define MAIN_H
 
-#include "draw.h"
+#include "draw.h" // IWYU pragma: keep
 #include "termUtils.h"
-#include "textGen.h"
 #include "typingUtils.h"
 #include <stdbool.h>
 #include <time.h>

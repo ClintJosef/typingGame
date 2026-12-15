@@ -1,9 +1,6 @@
-#include "ansi.h"
-#include "draw.h"
 #include "safety.h"
-#include "stopwatch.h"
-#include "termUtils.h"
 #include "typingUtils.h"
+#include "draw.h" // IWYU pragma: keep
 #include <ctype.h>
 #include <math.h>
 #include <stdatomic.h>

@@ -6,7 +6,7 @@
 #define RAND_RANGE(min, max)    ((min) + rand() % ((max) - (min) + 1))
 #define MIN(x, y)               ((x) < (y) ? (x) : (y))
 #define CREATE_STRING(s) (String) { \
-    s, \
+    (char *) s, \
     sizeof(s) - 1, \
     sizeof(s) - 1 \
   }

@@ -5,7 +5,6 @@
 #include "safety.h"
 #include "stopwatch.h"
 #include "termUtils.h"
-#include "textGen.h"
 #include "typingUtils.h"
 #include <ctype.h>
 #include <stdbool.h>

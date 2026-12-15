@@ -22,7 +22,6 @@ static constexpr char UPPER_WORDS[] = {
 #embed "words/upper.txt"
 };
 
-#pragma GCC diagnostic ignored "-Wdiscarded-qualifiers"
 static constexpr String LOWER_WORDS_STR = CREATE_STRING(LOWER_WORDS);
 static constexpr String UPPER_WORDS_STR = CREATE_STRING(UPPER_WORDS);
 

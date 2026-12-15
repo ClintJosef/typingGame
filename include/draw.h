@@ -1,10 +1,7 @@
 #ifndef DRAW_H
 #define DRAW_H
 
-#include "termUtils.h"
-#include "typingUtils.h"
-#include "ansi.h"
-#include <math.h>
+#include <math.h> // IWYU pragma: keep
 
 #define DIGITS(x)   (log10(x) + 1)
 
@@ -15,6 +12,8 @@ struct Box {
   int width;
   int height;
 };
+
+#include "typingUtils.h"
 
 typedef const char *Color;
 extern const Color STATE_COLORS[];
