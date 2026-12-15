@@ -26,14 +26,14 @@ static constexpr String LOWER_WORDS_STR = CREATE_STRING(LOWER_WORDS);
 static constexpr String UPPER_WORDS_STR = CREATE_STRING(UPPER_WORDS);
 
 // generate text of a specified size with a given seed
-char *generateText(int seed, const TextSize *tsz) {
+String generateText(int seed, const TextSize *tsz) {
   WordsInfo lowerWi, upperWi;
   getWordsInfo(&lowerWi, &LOWER_WORDS_STR);
   getWordsInfo(&upperWi, &UPPER_WORDS_STR);
 
   // initial size
   size_t capac = 16;
-  String text = {
+  String text = (String) {
     .str = mallocOrFatal(capac),
     .size = capac,
     .len = 0,
@@ -81,7 +81,7 @@ char *generateText(int seed, const TextSize *tsz) {
   // result should be null-terminated
   concatRaw(&text, "\0", 1);
 
-  return text.str;
+  return text;
 }
 
 // takes newline delimited words and their metadata (WordsInfo)

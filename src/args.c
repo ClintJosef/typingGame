@@ -14,16 +14,13 @@ static TextSize defaultTsz;
 static bool defaultsSet = false;
 
 // read stdin first, if its empty then parse the args
-char *parseArgs(int argc, char *argv[]) {
+String parseArgs(int argc, char *argv[]) {
   // name for usage message
   progName = basename(argv[0]);
 
   // try to read from stdin
-  if (!isatty(STDIN_FILENO)) {
-    char *input = readStdin();
-    if (input != NULL)
-      return input;
-  }
+  if (!isatty(STDIN_FILENO))
+    return readStdin();
 
   // defaults for text generation
   if (!defaultsSet)
@@ -70,7 +67,7 @@ char *parseArgs(int argc, char *argv[]) {
   return generateText(seed, &tsz);
 }
 
-char *readStdin(void) {
+String readStdin(void) {
   // initial size
   size_t capac = 1024;
   size_t len = 0;
@@ -86,7 +83,7 @@ char *readStdin(void) {
     // dynamically resize
     if (len >= capac) {
       capac *= 2;
-      buffer = reallocOrFatal(buffer, sizeof(char) * capac);
+      buffer = reallocOrFatal(buffer, capac);
     }
   }
 
@@ -95,7 +92,12 @@ char *readStdin(void) {
     FATAL();
 
   buffer[len] = '\0';
-  return buffer;
+
+  return (String) {
+    .str = buffer,
+    .size = len,
+    .len = len,
+  };
 }
 
 // exit program if user passed in invalid numbers as arguments

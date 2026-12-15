@@ -31,7 +31,7 @@ typedef struct {
   int maxWordSntn;
 } TextSize;
 
-char *generateText(int seed, const TextSize *tsz);
+String generateText(int seed, const TextSize *tsz);
 String randomWord(const String *words, const WordsInfo *wi);
 void getWordsInfo(WordsInfo *wi, const String *words);
 void concat(String *dest, const String *src);

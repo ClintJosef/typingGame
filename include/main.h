@@ -3,6 +3,7 @@
 
 #include "draw.h" // IWYU pragma: keep
 #include "termUtils.h"
+#include "textGen.h"
 #include "typingUtils.h"
 #include <stdbool.h>
 #include <time.h>
@@ -34,7 +35,7 @@ typedef struct {
 } GameContext;
 
 bool startGame(GameContext *ctx);
-GameContext createGameCtx(const char *text, const WinSize *winSize);
+GameContext createGameCtx(const String *text, const WinSize *winSize);
 void destroyGameCtx(GameContext *ctx);
 size_t handleMovement(char c, size_t userPos,
                       const TypingInfo *typing, const PagingInfo *paging);

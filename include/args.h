@@ -4,8 +4,8 @@
 #include "stdbool.h"
 #include "textGen.h"
 
-char *parseArgs(int argc, char *argv[]);
-char *readStdin(void);
+String parseArgs(int argc, char *argv[]);
+String readStdin(void);
 int parseIntOrExit(char *str);
 void validateTsz(const TextSize *tsz);
 void usage(bool invalid);

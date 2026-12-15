@@ -124,11 +124,11 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
   int lines = 0;
   int col = 0;
 
-  // all typeable chars
-  size_t charCount = typing->textLen;
-  const char *ptr = typing->text;
+  // all non-newline (and non-null) chars
+  size_t charCount = len - 1;
 
   // walk through the text, word-by-word
+  const char *ptr = typing->text;
   while (*ptr != '\0') {
     bool eol = false;
     bool wordWrap = false;

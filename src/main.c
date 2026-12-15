@@ -18,9 +18,9 @@ int main(int argc, char *argv[]) {
   setMaxBufSize(MAX_BUF_SIZE);
   setDefaultArgs(CURRENT_TIME, &DEFAULT_TEXT_SIZE);
 
-  char *text = parseArgs(argc, argv);
+  String text = parseArgs(argc, argv);
   WinSize winSize = getWinSize();
-  GameContext ctx = createGameCtx(text, &winSize);
+  GameContext ctx = createGameCtx(&text, &winSize);
   initTerm();
 
   // game itself
@@ -28,7 +28,7 @@ int main(int argc, char *argv[]) {
   int result = startGame(&ctx);
 
   // cleanup
-  free(text);
+  free(text.str);
   killStopWatch();
   endGame(result);
   restoreTerm();
@@ -94,18 +94,17 @@ bool startGame(GameContext *ctx) {
   return isCheating();
 }
 
-GameContext createGameCtx(const char *text, const WinSize *winSize) {
+GameContext createGameCtx(const String *text, const WinSize *winSize) {
   GameContext ctx;
 
   // lotta game info
-  size_t size = strlen(text);
-  char *input = callocOrFatal(size + 1, sizeof(char));
-  CharState *charStates = callocOrFatal(size, sizeof(CharState));
+  char *input = callocOrFatal(text->len, sizeof(char));
+  CharState *charStates = callocOrFatal(text->len, sizeof(CharState));
   ctx.typing = (TypingInfo) {
-    .textLen = size,
+    .textLen = text->len,
     .currPage = 0,
     .userInput = input,
-    .text = text,
+    .text = text->str,
     .charStates = charStates,
   };
 
