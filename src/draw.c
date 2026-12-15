@@ -85,8 +85,8 @@ void displayInput(size_t userPos, const TypingInfo *typing,
 
   for (size_t i = start; i < pageEnd; i++) {
     // handle wraparound
-    int nextWord = strcspn(text + i, " .\n");
-    if (currCol + nextWord >= width - 2 || text[i] == '\n') {
+    size_t wordEnd = strcspn(text + i, " .\n");
+    if (currCol + wordEnd >= width - 2 || text[i] == '\n') {
       currCol = 1;
       currLine++;
 
@@ -122,7 +122,7 @@ void displayPageInfo(const TypingInfo *typing, const PagingInfo *paging) {
   int currPage = typing->currPage + 1;
   TEXTF("┤Page %d of %d├", currPage, paging->pages + 1);
 
-  // since we're not clearing the box borders we have to redraw the lines to the right
+  // redraw the lines to the right since the box borders arent redrawn
   int currDigits = DIGITS(currPage);
   for (int i = 0; i < prevDigits - currDigits; i++)
     TEXTF("%s", "─");

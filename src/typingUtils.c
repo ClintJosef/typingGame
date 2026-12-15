@@ -1,6 +1,7 @@
 #include "ansi.h"
 #include "draw.h"
 #include "safety.h"
+#include "stopwatch.h"
 #include "termUtils.h"
 #include "typingUtils.h"
 #include <ctype.h>
@@ -122,58 +123,63 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
   int *pageLines = callocOrFatal(maxPages, sizeof(int));
 
   // start at page 0, line 0, at offset 0
-  int pages = 1;
-  int lines = 1;
+  int pages = 0;
+  int lines = 0;
   int col = 0;
 
   // all typeable chars
-  size_t charCount = 0;
+  size_t charCount = typing->textLen;
+  const char *ptr = typing->text;
 
-  for (size_t i = 0; i < len; i++) {
+  // walk through the text, word-by-word
+  while (*ptr != '\0') {
     bool eol = false;
-
-    // ex. "word " <- index of the ' ' (or the '.' at the end of a sentence)
-    size_t wordEnd = strcspn(typing->text + i, " .\n") + 1;
     bool wordWrap = false;
 
-    // eol through newline char
-    if (typing->text[i] == '\n')
-      eol = true;
-    else {
-      col++;
-      if (isprint(typing->text[i]))
-        charCount++;
+    // index of the next space, dot, or newline char
+    size_t wordEnd = strcspn(ptr, " .\n");
+    char delim = ptr[wordEnd];
 
-      // eol through line wraparound (cols reached)
-      wordWrap = col + wordEnd >= pageWidth;
-      eol = wordWrap || col >= pageWidth;
+    // eol through newline char
+    if (delim == '\n') {
+      eol = true;
+      charCount--;
     }
+    // eol through word wrap
+    else if (col + wordEnd + 1 >= pageWidth)
+      eol = wordWrap = true;
+    else
+      col += wordEnd + 1;
 
     // end of line
     if (eol) {
       col = 0;
 
       // next line/page start
-      size_t offset = i + (wordWrap ? 0 : 1);
+      size_t offset = ptr - typing->text;
 
       // next page
-      if (pageLines[pages - 1] + 1 >= pageHeight) {
+      if (pageLines[pages] + 1 >= pageHeight) {
+        pages++;
         pageOffsets[pages] = offset;
         pageLines[pages] = 0;
-        pages++;
       }
       // next line
       else
-        pageLines[pages - 1]++;
+        pageLines[pages]++;
 
       lines++;
-      lineOffsets[lines - 1] = offset;
+      lineOffsets[lines] = offset;
     }
+
+    // save the wrapped word for the next line
+    if (!wordWrap)
+      ptr += wordEnd + 1;
   }
 
   // started at 0
-  paging->pages = pages - 1;
-  paging->lines = lines - 1;
+  paging->pages = pages;
+  paging->lines = lines;
 
   paging->pageOffsets = pageOffsets;
   paging->lineOffsets = lineOffsets;
