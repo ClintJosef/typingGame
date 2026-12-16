@@ -178,12 +178,11 @@ void handlePageFlip(GameContext *ctx, int dir) {
   typing->currPage = wrap(typing->currPage + dir, 0, paging->pages);
   getPage(typing, paging);
 
-  // restore page position (and skip leading newlines)
+  // restore page position, skipping leading newlines
   ctx->userPos = typing->pageOffset + ctx->pagePositions[typing->currPage];
-  while (typing->text[ctx->userPos] == '\n')
-    ctx->userPos++;
+  ctx->userPos = skipNewlines(ctx->userPos, 1, typing);
 
-  // erase current page from the screen
+  // clear the screen
   flockfile(stdout);
   clearBox(&ctx->box);
   funlockfile(stdout);
@@ -192,23 +191,13 @@ void handlePageFlip(GameContext *ctx, int dir) {
 // returns the new user pos
 size_t handleDeletion(size_t userPos, TypingInfo *typing,
                       UserStats *userStats) {
-  size_t pageOffset = typing->pageOffset;
-  if (userPos - pageOffset < 1)
+  if (!withinPage(userPos - 1, typing))
     return userPos;
 
-  // handle deleting newlines first
-  while (userPos - pageOffset > 0 && typing->text[userPos - 1] == '\n')
-    userPos--;
+  // move back and skip trailing newlines
+  userPos = skipNewlines(userPos - 1, -1, typing);
 
-  // normal deletion
-  if (userPos - pageOffset > 0) {
-    userPos--;
-    if (typing->charStates[userPos] == CORRECT)
-      userStats->correct--;
-    if (typing->charStates[userPos] != UNTYPED)
-      userStats->typed--;
-    typing->charStates[userPos] = UNTYPED;
-  }
+  updateStatesAndStats(userPos, UNTYPED, typing->charStates, userStats);
 
   return userPos;
 }
@@ -216,39 +205,20 @@ size_t handleDeletion(size_t userPos, TypingInfo *typing,
 // returns the new user pos
 size_t handleInput(char c, size_t userPos, TypingInfo *typing,
                    UserStats *userStats) {
-  size_t pageOffset = typing->pageOffset;
-
-  // if the cursor is not within the current page
-  if (userPos - pageOffset >= typing->pageSize || userPos < pageOffset)
+  if (!withinPage(userPos, typing))
     return userPos;
 
-  // check if this position has already been visited
-  CharState prevState = typing->charStates[userPos];
-  switch (prevState) {
-  case UNTYPED:
-    break;
-  case CORRECT:
-    userStats->correct--;
-  case INCORRECT:
-    userStats->typed--;
-    break;
-  }
-
   // match chars
-  if (c == typing->text[userPos]) {
-    typing->charStates[userPos] = CORRECT;
-    userStats->correct++;
-  }
-  else
-    typing->charStates[userPos] = INCORRECT;
+  bool matching = c == typing->text[userPos];
+  CharState state = matching ? CORRECT : INCORRECT;
+  updateStatesAndStats(userPos, state, typing->charStates, userStats);
 
   typing->userInput[userPos] = c;
   userPos++;
   userStats->typed++;
 
   // skip leading newlines
-  while (userPos < typing->textLen && typing->text[userPos] == '\n')
-    typing->userInput[userPos++] = '\n';
+  userPos = skipNewlines(userPos, 1, typing);
 
   return userPos;
 }

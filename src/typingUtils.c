@@ -69,7 +69,7 @@ size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
   size_t newPos = paging->lineOffsets[newLine];
   if (lineLen < savedCol || typing->text[newPos + col] == '\n') {
     savedCol = col;
-    newPos += lineLen - 2;
+    newPos += lineLen - 1;
   }
   else
     newPos += savedCol;
@@ -80,15 +80,22 @@ size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
 // move cursor left/right
 size_t moveX(size_t userPos, int dir, const TypingInfo *typing,
              const PagingInfo *paging) {
-  size_t pageOffset = paging->pageOffsets[typing->currPage];
-  size_t newPos = wrap(userPos + dir, pageOffset,
-                       pageOffset + typing->pageSize - 1);
+  size_t pageOffset = typing->pageOffset;
+  size_t pageMax = pageOffset + typing->pageSize;
+  size_t newPos = wrap(userPos + dir, pageOffset, pageMax - 1);
 
-  // skip untypeable characters
-  while (!isprint(typing->text[newPos]))
-    newPos = wrap(newPos + dir, pageOffset, pageOffset + typing->pageSize - 1);
+  newPos = skipNewlines(newPos, dir, typing);
 
   return newPos;
+}
+
+// skip leading or trailing (depending on direction) newlines
+// returns new user pos
+size_t skipNewlines(size_t userPos, int dir, const TypingInfo *typing) {
+  while (withinPage(userPos, typing) && typing->text[userPos] == '\n')
+    userPos += dir;
+
+  return userPos;
 }
 
 // wrap around a range using modulo
@@ -119,10 +126,10 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
   size_t *pageOffsets = callocOrFatal(maxPages, sizeof(size_t));
   int *pageLines = callocOrFatal(maxPages, sizeof(int));
 
-  // start at page 0, line 0, at offset 0
+  // both pages and lines are 0-indexed
   int pages = 0;
   int lines = 0;
-  int col = 0;
+  int col = 1;
 
   // all non-newline (and non-null) chars
   size_t charCount = len - 1;
@@ -143,28 +150,31 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
       charCount--;
     }
     // eol through word wrap
-    else if (col + wordEnd + 1 >= pageWidth)
+    else if (col + wordEnd + 1 > pageWidth)
       eol = wordWrap = true;
     else
       col += wordEnd + 1;
 
     // end of line
     if (eol) {
-      col = 0;
+      col = 1;
 
       // next line/page start
       size_t offset = ptr - typing->text;
+
+      // skip starting newline
+      if (!wordWrap)
+        offset++;
 
       // next page
       if (pageLines[pages] + 1 >= pageHeight) {
         pages++;
         pageOffsets[pages] = offset;
-        pageLines[pages] = 0;
       }
+
       // next line
       else
         pageLines[pages]++;
-
       lines++;
       lineOffsets[lines] = offset;
     }
@@ -174,7 +184,7 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
       ptr += wordEnd + 1;
   }
 
-  // started at 0
+  // index of the LAST page/line
   paging->pages = pages;
   paging->lines = lines;
 
@@ -225,6 +235,32 @@ int getLineLength(int line, size_t textLen, const PagingInfo *paging) {
   size_t end = line < paging->lines ? paging->lineOffsets[line + 1] : textLen;
 
   return end - start;
+}
+
+// check if the position is within the current page
+bool withinPage(size_t pos, const TypingInfo *typing) {
+  size_t pageOffset = typing->pageOffset;
+  size_t pageSize = typing->pageSize;
+
+  return pos >= pageOffset && pos - pageOffset <= pageSize;
+}
+
+// update both char states and user's typing stats in sync
+void updateStatesAndStats(size_t pos, CharState state, CharState *states,
+                          UserStats *userStats) {
+  // check previous state before overwriting it
+  switch (states[pos]) {
+  case UNTYPED:
+    break;
+  case CORRECT:
+    userStats->correct--;
+  default:
+    userStats->typed--;
+  }
+
+  states[pos] = state;
+  if (state == CORRECT)
+    userStats->correct++;
 }
 
 void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,

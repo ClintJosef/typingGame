@@ -72,16 +72,12 @@ void displayInput(size_t userPos, const TypingInfo *typing,
 
   // box stuff
   int width = box->width;
-  int currCol = 0;
+  int currCol = 1;
   int currLine = 1;
   moveCursor(box->y + 1, box->x + 1);
 
   // skip leading newlines
-  size_t start = pageOffset;
-  while (text[start] == '\n')
-    start++;
-  if (userPos < start)
-    userPos = start;
+  size_t start = skipNewlines(pageOffset, 1, typing);
 
   for (size_t i = start; i < pageEnd; i++) {
     // handle wraparound
