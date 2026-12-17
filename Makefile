@@ -5,6 +5,7 @@ result = $(outputDir)/$(programName)
 
 # Code
 sourceDir = src
+headersDir = include
 sources = $(wildcard $(sourceDir)/*.c) 
 objDir = $(outputDir)/obj
 depsDir = $(outputDir)/deps
@@ -29,9 +30,9 @@ CC = gcc
 # -MMD and -MP generate header targets (.d files)
 # -MF is where they should go
 CFLAGS = -g -std=c23 -D_POSIX_C_SOURCE=202405L
-CFLAGS += -Wall -MMD -MP -MF $(depsDir)/$*.d
+CFLAGS += -Wall -Wextra -MMD -MP -MF $(depsDir)/$*.d
 # Preprocessor flags
-CPPFLAGS = --embed-dir=$(assetsDir) -Iinclude
+CPPFLAGS = --embed-dir=$(assetsDir) -iquote$(headersDir)
 # Linker flags
 LDFLAGS =
 # Libraries to link with
