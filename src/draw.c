@@ -13,10 +13,6 @@ const Color STATE_COLORS[] = {
   [CORRECT] = GREEN
 };
 
-Color getCharColor(CharState state) {
-  return STATE_COLORS[state];
-}
-
 // inclusive borders
 void drawBox(const Box *box) {
   // draw top
@@ -99,7 +95,7 @@ void displayInput(size_t userPos, const TypingInfo *typing,
     bool untyped = typing->charStates[i] == UNTYPED;
     bool covered = isblank(userInput[i]) && !isblank(text[i]);
 
-    Color color = getCharColor(typing->charStates[i]);
+    Color color = COLOR_OF(typing->charStates[i]);
     char c = !untyped && !covered ? userInput[i] : text[i];
 
     // custom cursor

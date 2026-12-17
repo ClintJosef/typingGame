@@ -69,7 +69,7 @@ size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
   size_t newPos = paging->lineOffsets[newLine];
   if (lineLen < savedCol || typing->text[newPos + col] == '\n') {
     savedCol = col;
-    newPos += lineLen - 1;
+    newPos += lineLen - 2;
   }
   else
     newPos += savedCol;

@@ -3,7 +3,8 @@
 
 #include <math.h> // IWYU pragma: keep
 
-#define DIGITS(x)   (log10(x) + 1)
+#define DIGITS(x)       (log10(x) + 1)
+#define COLOR_OF(state) STATE_COLORS[state]
 
 // forward declared in typingUtils.h
 struct Box {
@@ -18,7 +19,6 @@ struct Box {
 typedef const char *Color;
 extern const Color STATE_COLORS[];
 
-Color getCharColor(CharState state);
 void drawBox(const Box *box);
 void clearBox(const Box *box);
 void updateDisplay(size_t userPos, const TypingInfo *typing,
