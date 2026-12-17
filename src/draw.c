@@ -7,7 +7,7 @@
 #include <string.h>
 
 // you can do this? coool (designated initializers)
-const Color STATE_COLORS[] = {
+const Color STATE_COLORS[STATE_COUNT] = {
   [UNTYPED] = ITALIC FAINT,
   [INCORRECT] = RED,
   [CORRECT] = GREEN

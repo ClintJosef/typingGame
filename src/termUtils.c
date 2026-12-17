@@ -123,10 +123,10 @@ void setMaxBufSize(int bufSize) {
   maxBufSize = bufSize;
 }
 
-WinSize getWinSize(void) {
+const WinSize *getWinSize(void) {
   if (winSize.cols < 1 || winSize.rows < 1)
     updateWinSize();
-  return winSize;
+  return &winSize;
 }
 
 void updateWinSize(void) {

@@ -13,6 +13,12 @@
 static int cheatThreshold = INT32_MAX;
 static _Atomic(bool) cheating = false;
 
+static const UserStats STATE_CONTRIBUTIONS[STATE_COUNT] = {
+  [UNTYPED] = { .typed = 0, .correct = 0 },
+  [CORRECT] = { .typed = 1, .correct = 1 },
+  [INCORRECT] = { .typed = 1, .correct = 0 },
+};
+
 void setCheatThreshold(int threshold) {
   cheatThreshold = threshold;
 }
@@ -245,22 +251,22 @@ bool withinPage(size_t pos, const TypingInfo *typing) {
   return pos >= pageOffset && pos - pageOffset <= pageSize;
 }
 
-// update both char states and user's typing stats in sync
-void updateStatesAndStats(size_t pos, CharState state, CharState *states,
-                          UserStats *userStats) {
-  // check previous state before overwriting it
-  switch (states[pos]) {
-  case UNTYPED:
-    break;
-  case CORRECT:
-    userStats->correct--;
-  default:
-    userStats->typed--;
-  }
+// synchronized update of both char states and user typing stats
+void updateCharStateAndStats(size_t pos, CharState state, CharState *states,
+                             UserStats *userStats) {
+  CharState prevState = states[pos];
+  UserStats prev = STATE_CONTRIBUTIONS[prevState];
+  UserStats new = STATE_CONTRIBUTIONS[state];
+
+  // discard previous state contributions
+  userStats->typed -= prev.typed;
+  userStats->correct -= prev.correct;
+
+  // add new state contributions
+  userStats->typed += new.typed;
+  userStats->correct += new.correct;
 
   states[pos] = state;
-  if (state == CORRECT)
-    userStats->correct++;
 }
 
 void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,

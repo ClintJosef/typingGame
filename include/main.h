@@ -35,7 +35,8 @@ typedef struct {
 } GameContext;
 
 bool startGame(GameContext *ctx);
-GameContext createGameCtx(const String *text, const WinSize *winSize);
+void createGameCtx(GameContext *ctx, const String *text,
+                   const WinSize *winSize);
 void destroyGameCtx(GameContext *ctx);
 size_t handleMovement(char c, size_t userPos,
                       const TypingInfo *typing, const PagingInfo *paging);

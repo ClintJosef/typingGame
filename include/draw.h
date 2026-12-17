@@ -17,7 +17,7 @@ struct Box {
 #include "typingUtils.h"
 
 typedef const char *Color;
-extern const Color STATE_COLORS[];
+extern const Color STATE_COLORS[STATE_COUNT];
 
 void drawBox(const Box *box);
 void clearBox(const Box *box);

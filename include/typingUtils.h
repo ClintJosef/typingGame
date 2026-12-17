@@ -8,7 +8,7 @@
 typedef struct Box Box;
 
 // UNTYPED = 0 for calloc (just to be safe)
-typedef enum { UNTYPED = 0, INCORRECT, CORRECT } CharState;
+typedef enum { UNTYPED = 0, INCORRECT, CORRECT, STATE_COUNT} CharState;
 
 typedef struct {
   size_t correct;
@@ -65,8 +65,8 @@ int findLine(size_t pos, const PagingInfo *paging);
 int getLineLength(int line, size_t textLen, const PagingInfo *paging);
 bool withinPage(size_t pos, const TypingInfo *typing);
 
-void updateStatesAndStats(size_t pos, CharState state, CharState *states,
-                          UserStats *userStats);
+void updateCharStateAndStats(size_t pos, CharState state, CharState *states,
+                             UserStats *userStats);
 void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
                           double elapsedTime);
 

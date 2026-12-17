@@ -13,14 +13,16 @@
 #include <time.h>
 
 int main(int argc, char *argv[]) {
+  String text;
+  GameContext ctx;
+
   // setup
   setCheatThreshold(CHEAT_THRESHOLD);
   setMaxBufSize(MAX_BUF_SIZE);
   setDefaultArgs(CURRENT_TIME, &DEFAULT_TEXT_SIZE);
 
-  String text = parseArgs(argc, argv);
-  WinSize winSize = getWinSize();
-  GameContext ctx = createGameCtx(&text, &winSize);
+  text = parseArgs(argc, argv);
+  createGameCtx(&ctx, &text, getWinSize());
   initTerm();
 
   // game itself
@@ -94,13 +96,14 @@ bool startGame(GameContext *ctx) {
   return isCheating();
 }
 
-GameContext createGameCtx(const String *text, const WinSize *winSize) {
-  GameContext ctx;
+void createGameCtx(GameContext *ctx, const String *text,
+                   const WinSize *winSize) {
+  memset(ctx, 0, sizeof(GameContext));
 
   // lotta game info
   char *input = callocOrFatal(text->len, sizeof(char));
   CharState *charStates = callocOrFatal(text->len, sizeof(CharState));
-  ctx.typing = (TypingInfo) {
+  ctx->typing = (TypingInfo) {
     .textLen = text->len,
     .currPage = 0,
     .userInput = input,
@@ -109,25 +112,23 @@ GameContext createGameCtx(const String *text, const WinSize *winSize) {
   };
 
   // paging (stored in PagingInfo) based on the terminal size
-  ctx.box = (Box) {
+  ctx->box = (Box) {
     .x = 1,
     .y = TEXT_OFFSET,
     .width = winSize->cols,
     .height = winSize->rows - TEXT_OFFSET + 1,
   };
-  size_t validChars = getPages(&ctx.paging, &ctx.typing, &ctx.box);
+  size_t validChars = getPages(&ctx->paging, &ctx->typing, &ctx->box);
 
   // to be passed to the stopwatch thread for processing
-  ctx.userStats = (UserStats) {
+  ctx->userStats = (UserStats) {
     .typed = 0,
     .correct = 0,
     .required = validChars,
   };
 
-  ctx.pagePositions = callocOrFatal(ctx.paging.pages + 1, sizeof(int));
-  ctx.userPos = 0;
-
-  return ctx;
+  ctx->pagePositions = callocOrFatal(ctx->paging.pages + 1, sizeof(int));
+  ctx->userPos = 0;
 }
 
 void destroyGameCtx(GameContext *ctx) {
@@ -194,10 +195,10 @@ size_t handleDeletion(size_t userPos, TypingInfo *typing,
   if (!withinPage(userPos - 1, typing))
     return userPos;
 
-  // move back and skip trailing newlines
+  // move back while skipping trailing newlines
   userPos = skipNewlines(userPos - 1, -1, typing);
 
-  updateStatesAndStats(userPos, UNTYPED, typing->charStates, userStats);
+  updateCharStateAndStats(userPos, UNTYPED, typing->charStates, userStats);
 
   return userPos;
 }
@@ -211,11 +212,11 @@ size_t handleInput(char c, size_t userPos, TypingInfo *typing,
   // match chars
   bool matching = c == typing->text[userPos];
   CharState state = matching ? CORRECT : INCORRECT;
-  updateStatesAndStats(userPos, state, typing->charStates, userStats);
+
+  updateCharStateAndStats(userPos, state, typing->charStates, userStats);
 
   typing->userInput[userPos] = c;
   userPos++;
-  userStats->typed++;
 
   // skip leading newlines
   userPos = skipNewlines(userPos, 1, typing);

@@ -13,7 +13,7 @@ void initTerm(void);
 void restoreTerm(void);
 char getCharAndClearBuffer(void);
 void setMaxBufSize(int bufSize);
-WinSize getWinSize(void);
+const WinSize *getWinSize(void);
 void updateWinSize(void);
 
 #endif
