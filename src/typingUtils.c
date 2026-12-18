@@ -210,7 +210,7 @@ void getPage(TypingInfo *typing, const PagingInfo *paging) {
   int pages = paging->pages;
   size_t offset = paging->pageOffsets[currPage];
   size_t end =
-    currPage < pages ? paging->pageOffsets[currPage + 1] : typing->textLen;
+    currPage < pages ? paging->pageOffsets[currPage + 1] : typing->textLen - 1;
 
   typing->pageOffset = offset;
   typing->pageSize = end - offset;

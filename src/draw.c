@@ -73,6 +73,8 @@ void displayInput(size_t userPos, const TypingInfo *typing, const Box *box) {
 
   // skip leading newlines
   size_t start = skipNewlines(pageOffset, 1, typing);
+  if (userPos < start)
+    userPos = start;
 
   for (size_t i = start; i < pageEnd; i++) {
     // handle wraparound
