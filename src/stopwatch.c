@@ -58,7 +58,7 @@ void killStopWatch(void) {
 }
 
 // start the stopwatch in a separate thread
-void startStopwatch(long long tickMs, int statsTicks) {
+void startStopwatch(unsigned tickMs, unsigned statsTicks) {
   running = true;
   stopped = false;
 
@@ -76,7 +76,7 @@ void updateStats(const UserStats *userStats) {
 }
 
 // convert miliseconds to timespec
-void msToTs(long long ms, struct timespec *ts) {
+void msToTs(TimeUnit ms, struct timespec *ts) {
   time_t timeSeconds = ms / 1000;
   unsigned long long nseconds = (ms % 1000) * 1e6;
 
@@ -108,15 +108,15 @@ char *formatTime(double timeSeconds) {
   char *fmtTime = callocOrFatal(capac, sizeof(char));
   int currSize = 0;
 
-  currSize += years > 0 ? sprintf(fmtTime + currSize, "%02lu:", years) : 0;
-  currSize += months > 0 ? sprintf(fmtTime + currSize, "%02lu:", months) : 0;
-  currSize += days > 0 ? sprintf(fmtTime + currSize, "%02lu:", days) : 0;
-  currSize += hours > 0 ? sprintf(fmtTime + currSize, "%02lu:", hours) : 0;
-  currSize += minutes > 0 ? sprintf(fmtTime + currSize, "%02lu:", minutes) : 0;
+  currSize += years > 0 ? sprintf(fmtTime + currSize, "%02llu:", years) : 0;
+  currSize += months > 0 ? sprintf(fmtTime + currSize, "%02llu:", months) : 0;
+  currSize += days > 0 ? sprintf(fmtTime + currSize, "%02llu:", days) : 0;
+  currSize += hours > 0 ? sprintf(fmtTime + currSize, "%02llu:", hours) : 0;
+  currSize += minutes > 0 ? sprintf(fmtTime + currSize, "%02llu:", minutes) : 0;
 
   // the seconds should always show
-  currSize += sprintf(fmtTime + currSize, "%02lu.", seconds);
-  currSize += sprintf(fmtTime + currSize, "%02lu", decimal);
+  currSize += sprintf(fmtTime + currSize, "%02llu.", seconds);
+  currSize += sprintf(fmtTime + currSize, "%02llu", decimal);
 
   return fmtTime;
 }
@@ -146,6 +146,13 @@ static void *stopwatchThread(void *arg) {
     double elapsedTime = tsToDouble(&elapsed);
     char *fmtTime = formatTime(elapsedTime);
 
+    // recalculate
+    if (ticks >= statsTicks) {
+      ticks = 0;
+      userStats = atomic_load(&stats);
+      calculateTypingStats(&tStats, &userStats, elapsedTime);
+    }
+
     // make sure stdout is safe to write to for this (stopwatch) thread
     flockfile(stdout);
 
@@ -159,16 +166,9 @@ static void *stopwatchThread(void *arg) {
     funlockfile(stdout);
     free(fmtTime);
 
-    // sleep for a tick
+    // next tick
     nanosleep(&sleepTime, NULL);
     ticks++;
-
-    // recalculate
-    if (ticks >= statsTicks) {
-      ticks = 0;
-      userStats = atomic_load(&stats);
-      calculateTypingStats(&tStats, &userStats, elapsedTime);
-    }
   }
 
   return NULL;

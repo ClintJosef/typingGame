@@ -31,6 +31,7 @@ int main(int argc, char *argv[]) {
 
   // cleanup
   free(text.str);
+  destroyGameCtx(&ctx);
   killStopWatch();
   endGame(result);
   restoreTerm();
@@ -49,24 +50,24 @@ bool startGame(GameContext *ctx) {
   funlockfile(stdout);
 
   char c;
-  bool hasEscaped = false;
+  bool escaped = false;
   bool isNextPage, isPrevPage, isBackspace, isPrintable;
 
-  while (!hasWon(&ctx->userStats)) {
+  while (!hasWon(&ctx->userStats) && !hasCheated()) {
     c = getCharAndClearBuffer();
 
     // check these first so we dont trigger isPrevPage and isPrintable on
     // the '[' thats part of the escape sequence
-    isPrevPage = c == '[' && !hasEscaped;
-    isPrintable = isprint(c) && !hasEscaped;
+    isPrevPage = c == '[' && !escaped;
+    isPrintable = isprint(c) && !escaped;
 
     // catch escape sequence (and check the other flags)
-    hasEscaped = isEscaped(c);
+    escaped = detectEscSequence(c);
     isBackspace = c == 127 || c == 8;
-    isNextPage = c == ']' && !hasEscaped;
+    isNextPage = c == ']';
 
     // cursor/page movement
-    if (hasEscaped)
+    if (escaped)
       ctx->userPos = handleMovement(c, ctx->userPos, &ctx->typing, &ctx->paging);
     else if (isNextPage || isPrevPage) {
       int dir = isNextPage ? 1 : -1;
@@ -86,14 +87,15 @@ bool startGame(GameContext *ctx) {
     funlockfile(stdout);
 
     updateStats(&ctx->userStats);
-    if (isCheating())
-      break;
   }
 
-  // give the stopwatch thread some time to process the user stats
-  sleep(1);
+  // let the stopwatch thread do one more stats calculation
+  updateStats(&ctx->userStats);
+  struct timespec statRecalc;
+  msToTs(TICK_MS * STATS_TICKS, &statRecalc);
+  nanosleep(&statRecalc, NULL);
 
-  return isCheating();
+  return hasCheated();
 }
 
 void createGameCtx(GameContext *ctx, const String *text,
@@ -213,8 +215,8 @@ size_t handleInput(char c, size_t userPos, TypingInfo *typing,
   bool matching = c == typing->text[userPos];
   CharState state = matching ? CORRECT : INCORRECT;
 
+  // update user data
   updateCharStateAndStats(userPos, state, typing->charStates, userStats);
-
   typing->userInput[userPos] = c;
   userPos++;
 

@@ -49,7 +49,7 @@ typedef size_t (*MoveFunc)(size_t, int,
 void setCheatThreshold(int threshold);
 void checkCheating(double wpm);
 bool hasWon(const UserStats *userStats);
-bool isCheating(void);
+bool hasCheated(void);
 
 size_t moveX(size_t userPos, int dir,
              const TypingInfo *typing, const PagingInfo *paging);

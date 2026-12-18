@@ -29,7 +29,7 @@ void checkCheating(double wpm) {
     cheating = true;
 }
 
-bool isCheating(void) {
+bool hasCheated(void) {
   return cheating;
 }
 
@@ -286,10 +286,12 @@ void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
   tStats->wpm = (double)dTyped / 5 / dt * 60;
   tStats->avgWpm = (double)userStats->typed / 5 / elapsedTime * 60;
 
-  double accuracy = (double)userStats->correct / userStats->typed * 100;
-  tStats->progress = (double)userStats->typed / userStats->required * 100;
+  double accuracy = 100.0 * userStats->correct / userStats->typed;
+  double progress = 100.0 * userStats->correct / userStats->required;
+
   // NaN and infinity check because userStats->typed can be 0
   tStats->accuracy = isfinite(accuracy) ? accuracy : 0;
+  tStats->progress = userStats->correct < userStats->required ? progress : 100;
 
   checkCheating(tStats->wpm);
 }

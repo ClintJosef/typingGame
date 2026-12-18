@@ -37,6 +37,6 @@ void restoreScreen(void);
 void eraseScreen(void);
 void eraseLine(void);
 void resetModes(void);
-bool isEscaped(char c);
+bool detectEscSequence(char c);
 
 #endif
