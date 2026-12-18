@@ -24,8 +24,7 @@ void clearBox(const Box *box);
 void updateDisplay(size_t userPos, const TypingInfo *typing,
                    const PagingInfo *paging, const Box *box);
 void displayPageInfo(const TypingInfo *typing, const PagingInfo *paging);
-void displayInput(size_t userPos, const TypingInfo *typing,
-                  const PagingInfo *paging, const Box *box);
+void displayInput(size_t userPos, const TypingInfo *typing, const Box *box);
 void displayTypingStats(const TypingStats *tStats);
 void displayTime(const char *fmtTime);
 

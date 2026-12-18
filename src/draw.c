@@ -53,13 +53,12 @@ void updateDisplay(size_t userPos, const TypingInfo *typing,
                    const PagingInfo *paging, const Box *box) {
   moveCursor(box->y, box->x + 1);
   displayPageInfo(typing, paging);
-  displayInput(userPos, typing, paging, box);
+  displayInput(userPos, typing, box);
 }
 
 // colorizes each character based on their typing state
 // does not write past the box
-void displayInput(size_t userPos, const TypingInfo *typing,
-                  const PagingInfo *paging, const Box *box) {
+void displayInput(size_t userPos, const TypingInfo *typing, const Box *box) {
   const char *text = typing->text;
   const char *userInput = typing->userInput;
   int pageSize = typing->pageSize;

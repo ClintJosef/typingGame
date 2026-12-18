@@ -32,7 +32,7 @@ String generateText(int seed, const TextSize *tsz) {
   getWordsInfo(&upperWi, &UPPER_WORDS_STR);
 
   // initial size
-  size_t capac = 16;
+  size_t capac = 256;
   String text = (String) {
     .str = mallocOrFatal(capac),
     .size = capac,
@@ -97,7 +97,7 @@ String randomWord(const String *words, const WordsInfo *wi) {
 // generate metadata (WordsInfo) on an array of newline separated words
 void getWordsInfo(WordsInfo *wi, const String *words) {
   // initial size
-  size_t capac = 16;
+  size_t capac = 256;
   size_t *offsets = callocOrFatal(capac, sizeof(size_t));
   size_t *lineLengths = callocOrFatal(capac, sizeof(size_t));
   size_t line = 0;

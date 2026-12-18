@@ -19,13 +19,14 @@ static struct timespec start;
 
 // atomic basically means these are thread-safe (but not lock-free)
 // at the cost of some extra overhead
-// for structs its still recommended to access them via atomic_load()
+// structs should be accessed via atomic_load
 static _Atomic(bool) running;
 static _Atomic(bool) stopped;
 static _Atomic(UserStats) stats;
 
 static void *stopwatchThread(void *arg);
 
+// set a timestamp
 void startTs(void) {
   // basically just a higher resolution time()
   // also ignores changes to the system clock
@@ -46,7 +47,7 @@ void elapsedTs(struct timespec *ts) {
 
 // call for stopwatch thread to kill itself
 void killStopWatch(void) {
-  // make sure this is only called once
+  // should only be called once
   if (stopped)
     return;
 
@@ -89,63 +90,60 @@ double tsToDouble(const struct timespec *ts) {
 }
 
 // format seconds to a time string
-// definitely unnecessary but i think its neat
-// also, returned string should be freed by the caller
+// returned string should be freed by the caller
 char *formatTime(double timeSeconds) {
-  // initial size (tested with INT32_MAX seconds to be big enough)
-  static constexpr int MAX_BUF_SIZE = 128;
+  TimeUnit wholeSeconds = (TimeUnit) timeSeconds;
 
-  int secondsRounded = (int) timeSeconds;
+  // definitely unnecessary but i think its neat
+  TimeUnit years = YEARS(wholeSeconds);
+  TimeUnit months = MONTHS_12(wholeSeconds);
+  TimeUnit days = DAYS_30(wholeSeconds);
+  TimeUnit hours = HOURS_24(wholeSeconds);
+  TimeUnit minutes = MINUTES_60(wholeSeconds);
+  TimeUnit seconds = SECONDS_60(wholeSeconds);
+  TimeUnit decimal = 100 * (timeSeconds - wholeSeconds);
 
-  int years = secondsRounded / SECONDS_PER_YEAR;
-  int months = secondsRounded % SECONDS_PER_YEAR / SECONDS_PER_MONTH;
-  int days = secondsRounded % SECONDS_PER_MONTH / SECONDS_PER_DAY;
-  int hours = secondsRounded % SECONDS_PER_DAY / SECONDS_PER_HOUR;
-  int minutes = secondsRounded % SECONDS_PER_HOUR / SECONDS_PER_MINUTE;
-  int seconds = secondsRounded % SECONDS_PER_MINUTE;
-  int decimal = 100 * (timeSeconds - secondsRounded);
-
+  // initial size (tested with INT64_MAX seconds to be big enough)
+  int capac = 128;
+  char *fmtTime = callocOrFatal(capac, sizeof(char));
   int currSize = 0;
-  char *fmtTime = mallocOrFatal(MAX_BUF_SIZE);
 
-  currSize += years > 0 ? sprintf(fmtTime + currSize, "%02d:", years) : 0;
-  currSize += months > 0 ? sprintf(fmtTime + currSize, "%02d:", months) : 0;
-  currSize += days > 0 ? sprintf(fmtTime + currSize, "%02d:", days) : 0;
-  currSize += hours > 0 ? sprintf(fmtTime + currSize, "%02d:", hours) : 0;
-  currSize += minutes > 0 ? sprintf(fmtTime + currSize, "%02d:", minutes) : 0;
+  currSize += years > 0 ? sprintf(fmtTime + currSize, "%02lu:", years) : 0;
+  currSize += months > 0 ? sprintf(fmtTime + currSize, "%02lu:", months) : 0;
+  currSize += days > 0 ? sprintf(fmtTime + currSize, "%02lu:", days) : 0;
+  currSize += hours > 0 ? sprintf(fmtTime + currSize, "%02lu:", hours) : 0;
+  currSize += minutes > 0 ? sprintf(fmtTime + currSize, "%02lu:", minutes) : 0;
 
   // the seconds should always show
-  currSize += sprintf(fmtTime + currSize, "%02d.", seconds);
-  currSize += sprintf(fmtTime + currSize, "%02d", decimal);
-
-  // minimum size needed
-  fmtTime = reallocOrFatal(fmtTime, currSize + 1);
+  currSize += sprintf(fmtTime + currSize, "%02lu.", seconds);
+  currSize += sprintf(fmtTime + currSize, "%02lu", decimal);
 
   return fmtTime;
 }
 
 // actual thread
 static void *stopwatchThread(void *arg) {
-  SWThreadArgs *swArgs = (SWThreadArgs *)arg;
-
-  struct timespec sleepTime;
-  msToTs(swArgs->tickMs, &sleepTime);
-
-  struct timespec elapsed;
-  double elapsedTime;
-
+  SWThreadArgs *swArgs = arg;
   UserStats userStats;
   TypingStats tStats;
 
+  struct timespec elapsed;
+  struct timespec sleepTime;
+  TimeUnit ticks, statsTicks;
+
+  statsTicks = swArgs->statsTicks;
+  msToTs(swArgs->tickMs, &sleepTime);
+
+  free(swArgs);
+
   // start the stopwatch
   startTs();
-
-  int ticks = 0;
+  ticks = 0;
 
   // run until killStopWatch is called
   while (running) {
     elapsedTs(&elapsed);
-    elapsedTime = tsToDouble(&elapsed);
+    double elapsedTime = tsToDouble(&elapsed);
     char *fmtTime = formatTime(elapsedTime);
 
     // make sure stdout is safe to write to for this (stopwatch) thread
@@ -165,16 +163,13 @@ static void *stopwatchThread(void *arg) {
     nanosleep(&sleepTime, NULL);
     ticks++;
 
-    // time to recalculate
-    if (ticks >= swArgs->statsTicks) {
+    // recalculate
+    if (ticks >= statsTicks) {
+      ticks = 0;
       userStats = atomic_load(&stats);
       calculateTypingStats(&tStats, &userStats, elapsedTime);
-      ticks = 0;
     }
   }
-
-  // cleanup
-  free(swArgs);
 
   return NULL;
 }

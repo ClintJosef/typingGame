@@ -10,6 +10,17 @@
 #define SECONDS_PER_MONTH   (SECONDS_PER_DAY * 30)
 #define SECONDS_PER_YEAR    (SECONDS_PER_MONTH * 12)
 
+// conversion up to the next unit in time
+// ex. HOURS_24(3660) = 1 --> MINUTES_60(3660) = 1
+#define YEARS(sec)          ((sec) / SECONDS_PER_YEAR)
+#define MONTHS_12(sec)      ((sec) % SECONDS_PER_YEAR / SECONDS_PER_MONTH)
+#define DAYS_30(sec)        ((sec) % SECONDS_PER_MONTH / SECONDS_PER_DAY)
+#define HOURS_24(sec)       ((sec) % SECONDS_PER_DAY / SECONDS_PER_HOUR)
+#define MINUTES_60(sec)     ((sec) % SECONDS_PER_HOUR / SECONDS_PER_MINUTE)
+#define SECONDS_60(sec)     ((sec) % SECONDS_PER_MINUTE)
+
+typedef unsigned long TimeUnit;
+
 typedef struct {
   long long tickMs;
   int statsTicks; // how many ticks before stats are recalculated
