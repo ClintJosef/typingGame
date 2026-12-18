@@ -86,6 +86,9 @@ size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
 // move cursor left/right
 size_t moveX(size_t userPos, int dir, const TypingInfo *typing,
              const PagingInfo *paging) {
+  // unused PagingInfo so that moveX conforms to the MoveFunc type
+  (void) paging;
+
   size_t pageOffset = typing->pageOffset;
   size_t pageMax = pageOffset + typing->pageSize;
   size_t newPos = wrap(userPos + dir, pageOffset, pageMax - 1);
