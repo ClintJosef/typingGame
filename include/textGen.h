@@ -3,7 +3,7 @@
 
 #include <stdlib.h>
 
-#define RAND_RANGE(min, max)    ((min) + rand() % ((max) - (min) + 1))
+#define RAND_RANGE(min, max)    ((min) + drand48() * ((max) - (min) + 1))
 #define MIN(x, y)               ((x) < (y) ? (x) : (y))
 #define CREATE_STRING(s) (String) { \
     (char *) s, \
@@ -31,7 +31,7 @@ typedef struct {
   int maxWordSntn;
 } TextSize;
 
-String generateText(int seed, const TextSize *tsz);
+String generateText(size_t seed, const TextSize *tsz);
 String randomWord(const String *words, const WordsInfo *wi);
 void getWordsInfo(WordsInfo *wi, const String *words);
 void concat(String *dest, const String *src);

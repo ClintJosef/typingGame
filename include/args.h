@@ -9,6 +9,6 @@ String readStdin(void);
 int parseIntOrExit(char *str);
 void validateTsz(const TextSize *tsz);
 void usage(bool invalid);
-void setDefaultArgs(int seed, const TextSize *tsz);
+void setDefaultArgs(size_t seed, const TextSize *tsz);
 
 #endif

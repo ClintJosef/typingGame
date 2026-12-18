@@ -9,7 +9,7 @@
 
 static char *progName = "typingGame";
 
-static int defaultSeed;
+static size_t defaultSeed;
 static TextSize defaultTsz;
 static bool defaultsSet = false;
 
@@ -154,7 +154,7 @@ void usage(bool invalid) {
   exit(invalid);
 }
 
-void setDefaultArgs(int seed, const TextSize *tsz) {
+void setDefaultArgs(size_t seed, const TextSize *tsz) {
   defaultSeed = seed;
   defaultTsz = *tsz;
   defaultsSet = true;

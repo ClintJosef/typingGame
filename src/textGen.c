@@ -25,8 +25,10 @@ static constexpr char UPPER_WORDS[] = {
 static constexpr String LOWER_WORDS_STR = CREATE_STRING(LOWER_WORDS);
 static constexpr String UPPER_WORDS_STR = CREATE_STRING(UPPER_WORDS);
 
+static void split48Lowest16(size_t seed, unsigned short dest[3]);
+
 // generate text of a specified size with a given seed
-String generateText(int seed, const TextSize *tsz) {
+String generateText(size_t seed, const TextSize *tsz) {
   WordsInfo lowerWi, upperWi;
   getWordsInfo(&lowerWi, &LOWER_WORDS_STR);
   getWordsInfo(&upperWi, &UPPER_WORDS_STR);
@@ -40,7 +42,11 @@ String generateText(int seed, const TextSize *tsz) {
   };
 
   // set seed
-  srand(seed);
+  // seed48 takes the three 16-bit parts (lowest 16 bits first) of a 48-bit integer seed
+  // so we split our seed into those parts
+  unsigned short seedParts[3];
+  split48Lowest16(seed, seedParts);
+  seed48(seedParts);
 
   for (int i = 0; i < tsz->paragraphs; i++) {
     // each paragraph with {minSntn} to {maxSntn} sentences
@@ -166,4 +172,12 @@ String substring(const String *src, size_t start, size_t end) {
     .size = size,
     .len = size
   };
+}
+
+// splits a number into three 16-bit parts (lowest 16 bits first)
+// size_t is 64-bits on my machine so this ignores the upper 16-bits of the seed
+static void split48Lowest16(size_t seed, unsigned short dest[3]) {
+  dest[0] = seed & 0xffff;
+  dest[1] = (seed >> 16) & 0xffff;
+  dest[2] = (seed >> 32) & 0xffff;
 }
