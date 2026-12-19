@@ -104,9 +104,9 @@ char *formatTime(double timeSeconds) {
   TimeUnit decimal = 100 * (timeSeconds - wholeSeconds);
 
   // initial size (tested with INT64_MAX seconds to be big enough)
-  int capac = 128;
+  size_t capac = 128;
   char *fmtTime = callocOrFatal(capac, sizeof(char));
-  int currSize = 0;
+  size_t currSize = 0;
 
   currSize += years > 0 ? sprintf(fmtTime + currSize, "%02llu:", years) : 0;
   currSize += months > 0 ? sprintf(fmtTime + currSize, "%02llu:", months) : 0;

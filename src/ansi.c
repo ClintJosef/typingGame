@@ -20,8 +20,8 @@ void ansiPrint(int modes, ...) {
   va_end(args);
 }
 
-void moveCursor(int cursorPos, int col) {
-  printf("\033[%d;%df", cursorPos, col);
+void moveCursor(size_t cursorPos, size_t col) {
+  printf("\033[%zu;%zuf", cursorPos, col);
 }
 
 void resetModes(void) {

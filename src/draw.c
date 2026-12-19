@@ -62,24 +62,27 @@ void updateDisplay(size_t userPos, const TypingInfo *typing,
 void displayInput(size_t userPos, const TypingInfo *typing, const Box *box) {
   static constexpr size_t CURSOR_CHAR_LEN = sizeof(CURSOR_COLOR " " RESET);
   static constexpr size_t CHAR_LEN = sizeof(ITALIC FAINT " " RESET);
+  static constexpr size_t BORDER_LEN = sizeof("\n│");
 
   const char *text = typing->text;
   const char *userInput = typing->userInput;
-  int pageSize = typing->pageSize;
+  size_t pageSize = typing->pageSize;
   size_t pageOffset = typing->pageOffset;
   size_t pageEnd = pageSize + pageOffset;
 
   // box stuff
-  int pageWidth = box->width - 2;
-  int pageHeight = box->height - 2;
-  int currCol = 1;
-  int currLine = 1;
+  size_t pageWidth = box->width - 2;
+  size_t pageHeight = box->height - 2;
+  size_t currCol = 1;
+  size_t currLine = 1;
 
   // text buffer
   // buffer size: colored chars + newlines + borders + cursor
-  size_t bufSize = pageSize * CHAR_LEN + 2 * pageHeight + CURSOR_CHAR_LEN;
+  size_t bufSize = (pageSize - 1) * CHAR_LEN + BORDER_LEN * (pageHeight - 1) +
+                   CURSOR_CHAR_LEN;
   char buf[bufSize];
   char *bufPtr = buf;
+  memset(buf, 0, bufSize);
 
   // skip leading newlines
   size_t start = skipNewlines(pageOffset, 1, typing);
@@ -93,8 +96,9 @@ void displayInput(size_t userPos, const TypingInfo *typing, const Box *box) {
       currCol = 1;
       currLine++;
 
+      // gotta redraw the border when moving to the next line
       if (currLine <= pageHeight)
-        bufPtr += sprintf(bufPtr, "\n│");
+        bufPtr += snprintf(bufPtr, BORDER_LEN, "\n│");
       if (text[i] == '\n')
         continue;
     }
@@ -125,8 +129,8 @@ void displayInput(size_t userPos, const TypingInfo *typing, const Box *box) {
 void displayPageInfo(const TypingInfo *typing, const PagingInfo *paging) {
   static int prevDigits = 1;
 
-  int currPage = typing->currPage + 1;
-  TEXTF("┤Page %d of %d├", currPage, paging->pages + 1);
+  size_t currPage = typing->currPage + 1;
+  TEXTF("┤Page %zu of %zu├", currPage, paging->pages + 1);
 
   // redraw the lines to the right since the box borders arent redrawn
   int currDigits = DIGITS(currPage);

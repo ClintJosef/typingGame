@@ -29,17 +29,17 @@ typedef struct {
   char *userInput;
   size_t textLen;
   size_t pageOffset;
-  int currPage;
-  int pageSize;
+  size_t currPage;
+  size_t pageSize;
 } TypingInfo;
 
 typedef struct {
   size_t *pageOffsets;
   size_t *lineOffsets;
-  int *pageLines;
-  int textOffset;
-  int pages;
-  int lines;
+  size_t *pageLines;
+  size_t textOffset;
+  size_t pages;
+  size_t lines;
 } PagingInfo;
 
 // woah function pointer
@@ -56,13 +56,13 @@ size_t moveX(size_t userPos, int dir,
 size_t moveY(size_t userPos, int dir,
              const TypingInfo *typing, const PagingInfo *paging);
 size_t skipNewlines(size_t userPos, int dir, const TypingInfo *typing);
-int wrap(int a, int min, int max);
+long long wrap(long long a, long long min, long long max);
 
 size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box);
 void getPage(TypingInfo *typing, const PagingInfo *paging);
-int getPageSize(const TypingInfo *typing, const PagingInfo *paging);
-int findLine(size_t pos, const PagingInfo *paging);
-int getLineLength(int line, size_t textLen, const PagingInfo *paging);
+size_t getPageSize(const TypingInfo *typing, const PagingInfo *paging);
+size_t findLine(size_t pos, const PagingInfo *paging);
+size_t getLineLength(size_t line, size_t textLen, const PagingInfo *paging);
 bool withinPage(size_t pos, const TypingInfo *typing);
 
 void updateCharStateAndStats(size_t pos, CharState state, CharState *states,

@@ -41,15 +41,15 @@ bool hasWon(const UserStats *userStats) {
 // move cursor up/down
 size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
              const PagingInfo *paging) {
-  static int savedCol = 0;
-  static int currPage = 0;
+  static size_t savedCol = 0;
+  static size_t currPage = 0;
 
   size_t textLen = typing->textLen;
 
   // line range of the current page
-  int page = typing->currPage;
-  int firstLine = findLine(paging->pageOffsets[page], paging);
-  int lastLine = firstLine + paging->pageLines[page];
+  size_t page = typing->currPage;
+  size_t firstLine = findLine(paging->pageOffsets[page], paging);
+  size_t lastLine = firstLine + paging->pageLines[page];
 
   // save column only within the same page
   if (currPage != page)
@@ -58,13 +58,13 @@ size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
 
   // user position
   size_t line = findLine(userPos, paging);
-  int col = userPos - paging->lineOffsets[line];
-  int lineLen = getLineLength(line, textLen, paging);
+  size_t col = userPos - paging->lineOffsets[line];
+  size_t lineLen = getLineLength(line, textLen, paging);
   if (lineLen > savedCol)
     savedCol = col;
 
   // go to next/prev line thats not just a newline char
-  int newLine = line;
+  size_t newLine = line;
   do {
     newLine = wrap(newLine + dir, firstLine, lastLine);
   }
@@ -75,7 +75,10 @@ size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
   size_t newPos = paging->lineOffsets[newLine];
   if (lineLen < savedCol || typing->text[newPos + col] == '\n') {
     savedCol = col;
-    newPos += lineLen - 2;
+    newPos += lineLen - 1;
+
+    // skip trailing newlines
+    newPos = skipNewlines(newPos, -1, typing);
   }
   else
     newPos += savedCol;
@@ -109,8 +112,8 @@ size_t skipNewlines(size_t userPos, int dir, const TypingInfo *typing) {
 
 // wrap around a range using modulo
 // didnt know where else to put this
-int wrap(int a, int min, int max) {
-  int range = max - min + 1;
+long long wrap(long long a, long long min, long long max) {
+  long long range = max - min + 1;
   /*
     1. (a - min) % range ensures a > -range
     2. + range ensures a >= 0
@@ -126,19 +129,19 @@ int wrap(int a, int min, int max) {
 // basically calculates text metadata (PagingInfo and TypingInfo's page)
 // returns the count of non-newline characters
 size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
-  int pageHeight = box->height - 2;
-  int pageWidth = box->width - 2;
+  size_t pageHeight = box->height - 2;
+  size_t pageWidth = box->width - 2;
   size_t len = typing->textLen;
   size_t maxPages = len / pageHeight + 1;
 
   size_t *lineOffsets = callocOrFatal(len + 1, sizeof(size_t));
   size_t *pageOffsets = callocOrFatal(maxPages, sizeof(size_t));
-  int *pageLines = callocOrFatal(maxPages, sizeof(int));
+  size_t *pageLines = callocOrFatal(maxPages, sizeof(size_t));
 
   // both pages and lines are 0-indexed
-  int pages = 0;
-  int lines = 0;
-  int col = 1;
+  size_t pages = 0;
+  size_t lines = 0;
+  size_t col = 1;
 
   // all non-newline (and non-null) chars
   size_t charCount = len - 1;
@@ -209,8 +212,8 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
 
 // update current page
 void getPage(TypingInfo *typing, const PagingInfo *paging) {
-  int currPage = typing->currPage;
-  int pages = paging->pages;
+  size_t currPage = typing->currPage;
+  size_t pages = paging->pages;
   size_t offset = paging->pageOffsets[currPage];
   size_t end =
     currPage < pages ? paging->pageOffsets[currPage + 1] : typing->textLen - 1;
@@ -221,11 +224,15 @@ void getPage(TypingInfo *typing, const PagingInfo *paging) {
 
 // find line based on index using binary search
 // works because an offset array is already sorted
-int findLine(size_t pos, const PagingInfo *paging) {
-  int left = 0;
-  int right = paging->lines;
-  int mid;
+size_t findLine(size_t pos, const PagingInfo *paging) {
+  size_t left = 0;
+  size_t right = paging->lines;
 
+  // no lines
+  if (right == 0)
+    return 0;
+
+  size_t mid;
   while (left <= right) {
     mid = (left + right) / 2;
 
@@ -239,9 +246,9 @@ int findLine(size_t pos, const PagingInfo *paging) {
   return left - 1;
 }
 
-int getLineLength(int line, size_t textLen, const PagingInfo *paging) {
+size_t getLineLength(size_t line, size_t textLen, const PagingInfo *paging) {
   size_t start = paging->lineOffsets[line];
-  size_t end = line < paging->lines ? paging->lineOffsets[line + 1] : textLen;
+  size_t end = line < paging->lines ? paging->lineOffsets[line + 1] : textLen - 1;
 
   return end - start;
 }

@@ -4,15 +4,15 @@
 #include <stdio.h>
 
 typedef struct {
-  int rows;
-  int cols;
+  size_t rows;
+  size_t cols;
 } WinSize;
 
 int getTty(void);
 void initTerm(void);
 void restoreTerm(void);
 char getCharAndClearBuffer(void);
-void setMaxBufSize(int bufSize);
+void setMaxBufSize(size_t bufSize);
 const WinSize *getWinSize(void);
 void updateWinSize(void);
 

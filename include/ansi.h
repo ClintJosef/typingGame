@@ -30,7 +30,7 @@
 #define TEXTF(fmt, ...) printf(TEXT_COLOR fmt RESET __VA_OPT__(,) __VA_ARGS__)
 
 void ansiPrint(int modes, ...);
-void moveCursor(int row, int col);
+void moveCursor(size_t cursorPos, size_t col);
 void hideCursor(void);
 void showCursor(void);
 void saveScreen(void);
