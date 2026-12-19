@@ -94,7 +94,7 @@ size_t moveX(size_t userPos, int dir, const TypingInfo *typing,
 
   size_t pageOffset = typing->pageOffset;
   size_t pageMax = pageOffset + typing->pageSize;
-  size_t newPos = wrap(userPos + dir, pageOffset, pageMax - 1);
+  size_t newPos = wrap(userPos + dir, pageOffset, pageMax - 2);
 
   newPos = skipNewlines(newPos, dir, typing);
 
@@ -216,7 +216,7 @@ void getPage(TypingInfo *typing, const PagingInfo *paging) {
   size_t pages = paging->pages;
   size_t offset = paging->pageOffsets[currPage];
   size_t end =
-    currPage < pages ? paging->pageOffsets[currPage + 1] : typing->textLen - 1;
+    currPage < pages ? paging->pageOffsets[currPage + 1] : typing->textLen;
 
   typing->pageOffset = offset;
   typing->pageSize = end - offset;

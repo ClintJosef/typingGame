@@ -1,5 +1,6 @@
 #include "ansi.h"
 #include "draw.h"
+#include "safety.h"
 #include "typingUtils.h"
 #include <ctype.h>
 #include <stdio.h>
@@ -7,7 +8,6 @@
 #include <string.h>
 
 // you can do this? coool (designated initializers)
-
 const Color STATE_COLORS[STATE_COUNT] = {
   [UNTYPED] = ITALIC FAINT,
   [INCORRECT] = RED,
@@ -52,81 +52,126 @@ void clearBox(const Box *box) {
 // display all text-related stuff
 void updateDisplay(size_t userPos, const TypingInfo *typing,
                    const PagingInfo *paging, const Box *box) {
+  static Cell *prev = {};
+  static Cell *curr = {};
+  static size_t prevPage = 0;
+  static size_t bufSize = 0;
+  static bool bufInitialized = false;
+
+  // reset buffers on page flip
+  if (prevPage != typing->currPage) {
+    prevPage = typing->currPage;
+    bufInitialized = false;
+  }
+
+  // allocate buffers
+  if (!bufInitialized) {
+    if (typing->pageSize != bufSize) {
+      free(prev);
+      free(curr);
+      bufSize = typing->pageSize;
+      prev = callocOrFatal(bufSize, sizeof(Cell));
+      curr = callocOrFatal(bufSize, sizeof(Cell));
+    }
+
+    // reuse memory if the size is the same
+    else {
+      memset(prev, 0, sizeof(Cell) * bufSize);
+      memset(curr, 0, sizeof(Cell) * bufSize);
+    }
+    bufInitialized = true;
+  }
+
+  // buffer text
+  // renderSize is how many cells that actually need to be drawn
+  size_t renderSize = renderInput(curr, userPos, typing, box);
+
+  // show everything
   moveCursor(box->y, box->x + 1);
   displayPageInfo(typing, paging);
-  displayInput(userPos, typing, box);
+  displayInput(renderSize, prev, curr, box);
 }
 
 // colorizes each character based on their typing state
-// does not write past the box
-void displayInput(size_t userPos, const TypingInfo *typing, const Box *box) {
-  static constexpr size_t CURSOR_CHAR_LEN = sizeof(CURSOR_COLOR " " RESET);
-  static constexpr size_t CHAR_LEN = sizeof(ITALIC FAINT " " RESET);
-  static constexpr size_t BORDER_LEN = sizeof("\n│");
-
+// buffer does not go past the box
+// assumes the buffer can hold every cell in the current page
+// returns the count of non-newline cells that werent ignored
+size_t renderInput(Cell *buf, size_t userPos,
+                   const TypingInfo *typing, const Box *box) {
   const char *text = typing->text;
   const char *userInput = typing->userInput;
-  size_t pageSize = typing->pageSize;
   size_t pageOffset = typing->pageOffset;
-  size_t pageEnd = pageSize + pageOffset;
+  size_t pageEnd = typing->pageSize + pageOffset;
 
   // box stuff
   size_t pageWidth = box->width - 2;
-  size_t pageHeight = box->height - 2;
   size_t currCol = 1;
   size_t currLine = 1;
 
-  // text buffer
-  // buffer size: colored chars + newlines + borders + cursor
-  size_t bufSize = (pageSize - 1) * CHAR_LEN + BORDER_LEN * (pageHeight - 1) +
-                   CURSOR_CHAR_LEN;
-  char buf[bufSize];
-  char *bufPtr = buf;
-  memset(buf, 0, bufSize);
-
   // skip leading newlines
   size_t start = skipNewlines(pageOffset, 1, typing);
-  if (userPos < start)
-    userPos = start;
+  size_t bufPos = 0;
 
   for (size_t i = start; i < pageEnd; i++) {
+    bufPos = i - start;
+
     // handle wraparound
-    size_t wordEnd = strcspn(text + i, " .");
-    if (currCol + wordEnd >= pageWidth || text[i] == '\n') {
+    size_t wordEnd = strcspn(text + i, " .\n");
+    bool wordWrap = currCol + wordEnd >= pageWidth;
+    if (wordWrap || text[i] == '\n') {
       currCol = 1;
       currLine++;
 
-      // gotta redraw the border when moving to the next line
-      if (currLine <= pageHeight)
-        bufPtr += snprintf(bufPtr, BORDER_LEN, "\n│");
+      // ignore newlines (cells contain their positions anyway)
       if (text[i] == '\n')
         continue;
     }
-    currCol++;
 
     // actually displaying the text
     bool atCursor = userPos == i;
     bool untyped = typing->charStates[i] == UNTYPED;
     bool covered = isblank(userInput[i]) && !isblank(text[i]);
 
-    Color color = COLOR_OF(typing->charStates[i]);
     char c = !untyped && !covered ? userInput[i] : text[i];
+    Color color = atCursor ? CURSOR_COLOR : COLOR_OF(typing->charStates[i]);
 
-    // custom cursor
-    if (atCursor)
-      bufPtr += snprintf(bufPtr, CURSOR_CHAR_LEN, CURSOR_COLOR "%c" RESET, text[i]);
+    // colorize char or the cursor
+    buf[bufPos] = (Cell) {
+      .c = c,
+      .color = color,
+      .col = currCol,
+      .line = currLine,
+    };
 
-    // colorize char
-    else
-      bufPtr += snprintf(bufPtr, CHAR_LEN, "%s%c" RESET, color, c);
+    currCol++;
   }
 
-  // show the buffer
-  moveCursor(box->y + 1, box->x + 1);
-  printf("%s", buf);
+  return bufPos;
 }
 
-void displayPageInfo(const TypingInfo *typing, const PagingInfo *paging) {
+// show the buffer
+void displayInput(size_t bufSize, Cell *prevBuf, const Cell *buf,
+                  const Box *box) {
+  for (size_t i = 0; i < bufSize; i++) {
+    const Cell *currCell = &buf[i];
+    Cell *prevCell = &prevBuf[i];
+
+    // only draw the differences
+    if (!EQUAL_CELLS(*currCell, *prevCell)) {
+      // move to the current cell
+      size_t line = currCell->line;
+      size_t col = currCell->col;
+      moveCursor(box->y + line, box->x + col);
+
+      printf("%s%c" RESET, currCell->color, currCell->c);
+    }
+
+    // update the previous cell
+    *prevCell = *currCell;
+  }
+}
+
+void displayPageInfo(const TypingInfo * typing, const PagingInfo * paging) {
   static int prevDigits = 1;
 
   size_t currPage = typing->currPage + 1;
@@ -139,7 +184,7 @@ void displayPageInfo(const TypingInfo *typing, const PagingInfo *paging) {
   prevDigits = currDigits;
 }
 
-void displayTypingStats(const TypingStats *tStats) {
+void displayTypingStats(const TypingStats * tStats) {
   eraseLine();
   TEXTF("Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%",
         tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
