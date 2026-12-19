@@ -7,6 +7,7 @@
 #include <string.h>
 
 // you can do this? coool (designated initializers)
+
 const Color STATE_COLORS[STATE_COUNT] = {
   [UNTYPED] = ITALIC FAINT,
   [INCORRECT] = RED,
@@ -59,6 +60,9 @@ void updateDisplay(size_t userPos, const TypingInfo *typing,
 // colorizes each character based on their typing state
 // does not write past the box
 void displayInput(size_t userPos, const TypingInfo *typing, const Box *box) {
+  static constexpr size_t CURSOR_CHAR_LEN = sizeof(CURSOR_COLOR " " RESET);
+  static constexpr size_t CHAR_LEN = sizeof(ITALIC FAINT " " RESET);
+
   const char *text = typing->text;
   const char *userInput = typing->userInput;
   int pageSize = typing->pageSize;
@@ -66,10 +70,16 @@ void displayInput(size_t userPos, const TypingInfo *typing, const Box *box) {
   size_t pageEnd = pageSize + pageOffset;
 
   // box stuff
-  int width = box->width;
+  int pageWidth = box->width - 2;
+  int pageHeight = box->height - 2;
   int currCol = 1;
   int currLine = 1;
-  moveCursor(box->y + 1, box->x + 1);
+
+  // text buffer
+  // buffer size: colored chars + newlines + borders + cursor
+  size_t bufSize = pageSize * CHAR_LEN + 2 * pageHeight + CURSOR_CHAR_LEN;
+  char buf[bufSize];
+  char *bufPtr = buf;
 
   // skip leading newlines
   size_t start = skipNewlines(pageOffset, 1, typing);
@@ -78,16 +88,15 @@ void displayInput(size_t userPos, const TypingInfo *typing, const Box *box) {
 
   for (size_t i = start; i < pageEnd; i++) {
     // handle wraparound
-    size_t wordEnd = strcspn(text + i, " .\n");
-    if (currCol + wordEnd >= width - 2 || text[i] == '\n') {
+    size_t wordEnd = strcspn(text + i, " .");
+    if (currCol + wordEnd >= pageWidth || text[i] == '\n') {
       currCol = 1;
       currLine++;
 
-      moveCursor(currLine + box->y, box->x + 1);
-      if (text[i] == '\n') {
-        currCol--;
+      if (currLine <= pageHeight)
+        bufPtr += sprintf(bufPtr, "\n│");
+      if (text[i] == '\n')
         continue;
-      }
     }
     currCol++;
 
@@ -101,12 +110,16 @@ void displayInput(size_t userPos, const TypingInfo *typing, const Box *box) {
 
     // custom cursor
     if (atCursor)
-      TEXTF(BOLD UNDERLINE "%c", text[i]);
+      bufPtr += snprintf(bufPtr, CURSOR_CHAR_LEN, CURSOR_COLOR "%c" RESET, text[i]);
 
+    // colorize char
     else
-      // override the text color
-      printf("%s%c" RESET, color, c);
+      bufPtr += snprintf(bufPtr, CHAR_LEN, "%s%c" RESET, color, c);
   }
+
+  // show the buffer
+  moveCursor(box->y + 1, box->x + 1);
+  printf("%s", buf);
 }
 
 void displayPageInfo(const TypingInfo *typing, const PagingInfo *paging) {

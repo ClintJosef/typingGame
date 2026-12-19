@@ -13,6 +13,7 @@
 #define ORANGE          RGB_FG(255, 160, 0)
 #define FAINT           ORANGE_FAINT
 #define TEXT_COLOR      ORANGE
+#define CURSOR_COLOR    TEXT_COLOR BOLD UNDERLINE
 
 #define RESET           "\033[0m"
 #define BOLD            "\033[1m"
