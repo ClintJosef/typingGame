@@ -3,6 +3,7 @@
 #include "draw.h"
 #include "safety.h"
 #include "typingUtils.h"
+#include <poll.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -13,8 +14,7 @@
 
 static pthread_t swThread;
 
-// timespec just stores a number of timeSeconds (time_t) and nanoseconds (unsigned
-// long long?)
+// timespec just stores a number of seconds and nanoseconds
 static struct timespec start;
 
 // atomic basically means these are thread-safe (but not lock-free)
@@ -25,6 +25,17 @@ static _Atomic(bool) stopped;
 static _Atomic(UserStats) stats;
 
 static void *stopwatchThread(void *arg);
+
+// my own sleep (uses linux's poll)
+void milisleep(int ms) {
+  static struct pollfd pfd = {
+    .fd = -1,
+  };
+
+  // since -1 is an invalid fd, this effectively blocks until the timeout
+  if (poll(&pfd, 1, ms) != 0)
+    FATAL();
+}
 
 // set a timestamp
 void startTs(void) {
@@ -75,16 +86,7 @@ void updateStats(const UserStats *userStats) {
   stats = *userStats;
 }
 
-// convert miliseconds to timespec
-void msToTs(TimeUnit ms, struct timespec *ts) {
-  time_t timeSeconds = ms / 1000;
-  unsigned long long nseconds = (ms % 1000) * 1e6;
-
-  ts->tv_sec = timeSeconds;
-  ts->tv_nsec = nseconds;
-}
-
-// convert timespec to time in seconds
+// convert timespec to seconds
 double tsToDouble(const struct timespec *ts) {
   return (double)ts->tv_sec + (double)ts->tv_nsec / 1e9;
 }
@@ -128,12 +130,11 @@ static void *stopwatchThread(void *arg) {
   TypingStats tStats;
 
   struct timespec elapsed;
-  struct timespec sleepTime;
+  TimeUnit tickMs;
   TimeUnit ticks, statsTicks;
 
   statsTicks = swArgs->statsTicks;
-  msToTs(swArgs->tickMs, &sleepTime);
-
+  tickMs = swArgs->tickMs;
   free(swArgs);
 
   // start the stopwatch
@@ -167,7 +168,7 @@ static void *stopwatchThread(void *arg) {
     free(fmtTime);
 
     // next tick
-    nanosleep(&sleepTime, NULL);
+    milisleep(tickMs);
     ticks++;
   }
 

@@ -26,12 +26,12 @@ typedef struct {
   unsigned statsTicks; // how many ticks before stats are recalculated
 } SWThreadArgs;
 
+void milisleep(int ms);
 void startTs(void);
 void elapsedTs(struct timespec *ts);
 void killStopWatch(void);
 void updateStats(const UserStats *userStats);
 void startStopwatch(unsigned sleepMs, unsigned statsTicks);
-void msToTs(TimeUnit ms, struct timespec *ts);
 char *formatTime(double timeSeconds);
 double tsToDouble(const struct timespec * ts);
 

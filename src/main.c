@@ -10,7 +10,6 @@
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
 
 int main(int argc, char *argv[]) {
   String text;
@@ -90,10 +89,7 @@ bool startGame(GameContext *ctx) {
   }
 
   // let the stopwatch thread do one more stats calculation
-  updateStats(&ctx->userStats);
-  struct timespec statRecalc;
-  msToTs(TICK_MS * STATS_TICKS, &statRecalc);
-  nanosleep(&statRecalc, NULL);
+  milisleep(TICK_MS * STATS_TICKS);
 
   return hasCheated();
 }
