@@ -27,10 +27,10 @@ RESET = \033[0m
 
 CC = gcc
 # Compiler flags
-# latest _POSIX_C_SOURCE for needed function definitions
+# latest _POSIX_C_SOURCE, _DEFAULT_SOURCE for needed function definitions
 # -MMD and -MP generate header targets (.d files)
 # -MF is where they should go
-CFLAGS = -g -std=c23 -D_POSIX_C_SOURCE=202405L
+CFLAGS = -g -std=c23 -D_POSIX_C_SOURCE=202405L -D_DEFAULT_SOURCE
 CFLAGS += -Wall -Wextra -MMD -MP -MF $(depsDir)/$*.d
 # Preprocessor flags
 CPPFLAGS = --embed-dir=$(assetsDir) -iquote$(headersDir)
