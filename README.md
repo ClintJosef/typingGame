@@ -1,5 +1,6 @@
 # Terminal Typing Game I made in C!
 https://github.com/user-attachments/assets/00a68708-e23f-465b-9a0d-4bd85cefad0e
+>This works on Linux and Mac, I haven't ported it to Windows yet.
 
 ## To run yourself:
 Clone the repo:
