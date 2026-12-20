@@ -30,13 +30,13 @@ A typing game in the terminal.
 Navigate the text via arrow keys (cursor) and '[' or ']' (pages).
 
 Options:
-    -p <paragraphs>	:no. of paragraphs			(default: 2)
-    -s <sentences>	:minimum no. of sentences per paragraph	(default: 3)
-    -S <sentences>	:maximum no. of sentences per paragraph	(default: 5)
-    -w <words>		:minimum no. of words per sentence	(default: 4)
-    -W <words>		:maximum no. of words per sentence	(default: 6)
-    -x <seed>		:seed to generate text			(default: system time)
-    -h 			:shows this help message
+    -p <paragraphs>	no. of paragraphs			(default: 6)
+    -s <sentences>	minimum no. of sentences per paragraph	(default: 3)
+    -S <sentences>	maximum no. of sentences per paragraph	(default: 5)
+    -w <words>		minimum no. of words per sentence	(default: 4)
+    -W <words>		maximum no. of words per sentence	(default: 6)
+    -x <seed>		seed to generate text			(default: system time)
+    -h 			shows this help message
 
 Options are for the built-in text generator.
 Alternatively, you can pipe your own text through stdin
