@@ -233,5 +233,5 @@ void endGame(bool cheated) {
   fflush(stdout);
 
   // esc key
-  while (getchar() != 27);
+  while (getCharAndClearBuffer() != 27);
 }
