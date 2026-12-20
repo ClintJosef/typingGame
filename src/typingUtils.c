@@ -13,7 +13,8 @@
 static int cheatThreshold = INT32_MAX;
 static _Atomic(bool) cheating = false;
 
-static const UserStats STATE_CONTRIBUTIONS[STATE_COUNT] = {
+// how each typing state should modify the stats
+static constexpr UserStats STATE_CONTRIBUTIONS[STATE_COUNT] = {
   [UNTYPED] = { .typed = 0, .correct = 0 },
   [CORRECT] = { .typed = 1, .correct = 1 },
   [INCORRECT] = { .typed = 1, .correct = 0 },
@@ -39,29 +40,21 @@ bool hasWon(const UserStats *userStats) {
 }
 
 // move cursor up/down
-size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
-             const PagingInfo *paging) {
-  static size_t savedCol = 0;
-  static size_t currPage = 0;
-
+void moveY(Cursor *cursor, int dir,
+           const TypingInfo *typing, const PagingInfo *paging) {
   size_t textLen = typing->textLen;
-
-  // line range of the current page
   size_t page = typing->currPage;
   size_t firstLine = findLine(paging->pageOffsets[page], paging);
   size_t lastLine = firstLine + paging->pageLines[page];
 
-  // save column only within the same page
-  if (currPage != page)
-    savedCol = 0;
-  currPage = page;
-
   // user position
-  size_t line = findLine(userPos, paging);
-  size_t col = userPos - paging->lineOffsets[line];
+  size_t line = findLine(cursor->pos, paging);
   size_t lineLen = getLineLength(line, textLen, paging);
-  if (lineLen > savedCol)
-    savedCol = col;
+  size_t col = cursor->pos - paging->lineOffsets[line];
+
+  // reset savedCol on horizontal movement
+  if (findLine(cursor->prevPos, paging) == line)
+    cursor->savedCol = col;
 
   // go to next/prev line thats not just a newline char
   size_t newLine = line;
@@ -70,35 +63,33 @@ size_t moveY(size_t userPos, int dir, const TypingInfo *typing,
   }
   while ((lineLen = getLineLength(newLine, textLen, paging)) < 2);
 
-  // if the line is too short (or if exactly on a newline)
-  // move to the end of the line instead and save the column
+  // new line position
   size_t newPos = paging->lineOffsets[newLine];
-  if (lineLen < savedCol || typing->text[newPos + col] == '\n') {
-    savedCol = col;
-    newPos += lineLen - 1;
 
-    // skip trailing newlines
-    newPos = skipNewlines(newPos, -1, typing);
+  // new (saved?) column position
+  if (lineLen < col) {
+    cursor->savedCol = col;
+    newPos += lineLen - 1;
   }
   else
-    newPos += savedCol;
+    newPos += cursor->savedCol;
 
-  return newPos;
+  // skip trailing newlines
+  cursor->pos = skipNewlines(newPos, -1, typing);
 }
 
 // move cursor left/right
-size_t moveX(size_t userPos, int dir, const TypingInfo *typing,
-             const PagingInfo *paging) {
-  // unused PagingInfo so that moveX conforms to the MoveFunc type
+void moveX(Cursor *cursor, int dir,
+           const TypingInfo *typing, const PagingInfo *paging) {
+  // unused PagingInfo so moveX conforms to the MoveFunc type
   (void) paging;
 
   size_t pageOffset = typing->pageOffset;
   size_t pageMax = pageOffset + typing->pageSize;
-  size_t newPos = wrap(userPos + dir, pageOffset, pageMax - 2);
+  size_t newPos = wrap(cursor->pos + dir, pageOffset, pageMax - 2);
 
-  newPos = skipNewlines(newPos, dir, typing);
-
-  return newPos;
+  cursor->prevPos = cursor->pos;
+  cursor->pos = skipNewlines(newPos, dir, typing);
 }
 
 // skip leading or trailing (depending on direction) newlines
@@ -244,6 +235,13 @@ size_t findLine(size_t pos, const PagingInfo *paging) {
 
   // return last line before pos
   return left - 1;
+}
+
+// find column in line
+size_t getLineColumn(size_t pos, const PagingInfo *paging) {
+  size_t line = findLine(pos, paging);
+
+  return pos - paging->lineOffsets[line];
 }
 
 size_t getLineLength(size_t line, size_t textLen, const PagingInfo *paging) {
