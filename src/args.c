@@ -22,7 +22,7 @@ String parseArgs(int argc, char *argv[]) {
   if (!isatty(STDIN_FILENO))
     return readStdin();
 
-  // defaults for text generation
+  // s for text generation
   if (!defaultsSet)
     exit(EXIT_FAILURE);
   TextSize tsz = defaultTsz;
@@ -132,24 +132,31 @@ void validateTsz(const TextSize *tsz) {
 
 // help message
 void usage(bool invalid) {
-  static constexpr char MSG[] =
+  const char MSG[] =
     "Usage: %s [-p paragraphs] [-s sentences] [-S sentences] [-w words] [-W words] [-x seed] [-h]\n\n"
     "A typing game in the terminal.\n"
     "Navigate the text via arrow keys (cursor) and '[' or ']' (pages).\n\n"
     "Options:\n"
-    "    -p <paragraphs>\t:no. of paragraphs\t\t\t(default: 2)\n"
-    "    -s <sentences>\t:minimum no. of sentences per paragraph\t(default: 3)\n"
-    "    -S <sentences>\t:maximum no. of sentences per paragraph\t(default: 5)\n"
-    "    -w <words>\t\t:minimum no. of words per sentence\t(default: 4)\n"
-    "    -W <words>\t\t:maximum no. of words per sentence\t(default: 6)\n"
-    "    -x <seed>\t\t:seed to generate text\t\t\t(default: system time)\n"
-    "    -h \t\t\t:shows this help message\n\n"
+    "    -p <paragraphs>\tno. of paragraphs\t\t\t(default: %d)\n"
+    "    -s <sentences>\tminimum no. of sentences per paragraph\t(default: %d)\n"
+    "    -S <sentences>\tmaximum no. of sentences per paragraph\t(default: %d)\n"
+    "    -w <words>\t\tminimum no. of words per sentence\t(default: %d)\n"
+    "    -W <words>\t\tmaximum no. of words per sentence\t(default: %d)\n"
+    "    -x <seed>\t\tseed to generate text\t\t\t(default: system time)\n"
+    "    -h \t\t\tshows this help message\n\n"
     "Options are for the built-in text generator.\n"
     "Alternatively, you can pipe your own text through stdin\n";
 
+  // one-letter var names valid in this case (maybe?)
+  int p = defaultTsz.paragraphs;
+  int s = defaultTsz.minSntn;
+  int S = defaultTsz.maxSntn;
+  int w = defaultTsz.minWordSntn;
+  int W = defaultTsz.maxWordSntn;
+
   if (invalid)
     fprintf(stderr, "Invalid options.\n");
-  fprintf(stderr, MSG, progName);
+  fprintf(stderr, MSG, progName, p, s, S, w, W);
 
   exit(invalid);
 }
