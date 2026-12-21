@@ -104,17 +104,11 @@ size_t skipNewlines(size_t userPos, int dir, const TypingInfo *typing) {
 // wrap around a range using modulo
 // didnt know where else to put this
 long long wrap(long long a, long long min, long long max) {
-  long long range = max - min + 1;
-  /*
-    1. (a - min) % range ensures a > -range
-    2. + range ensures a >= 0
-    3. % range ensures 0 <= a < range
-    4. + min ensures min <= a < range + min
-
-    since range is inclusive of max, this becomes:
-    min <= a <= max
-  */
-  return min + ((a - min) % range + range) % range;
+  if (a > max)
+    return min;
+  if (a < min)
+    return max;
+  return a;
 }
 
 // basically calculates text metadata (PagingInfo and TypingInfo's page)
@@ -207,10 +201,16 @@ void getPage(TypingInfo *typing, const PagingInfo *paging) {
   size_t pages = paging->pages;
   size_t offset = paging->pageOffsets[currPage];
   size_t end =
-    currPage < pages ? paging->pageOffsets[currPage + 1] : typing->textLen;
+    currPage < pages ? paging->pageOffsets[currPage + 1] : typing->textLen - 1;
+
+  // make sure the pages dont start/end with a newline
+  while (typing->text[offset] == '\n')
+    offset++;
+  while (typing->text[end - 1] == '\n')
+    end--;
 
   typing->pageOffset = offset;
-  typing->pageSize = end - offset;
+  typing->pageSize = end - offset + 1;
 }
 
 // find line based on index using binary search
@@ -233,7 +233,7 @@ size_t findLine(size_t pos, const PagingInfo *paging) {
       right = mid - 1;
   }
 
-  // return last line before pos
+  // return the last line that starts before pos
   return left - 1;
 }
 

@@ -26,7 +26,7 @@ int main(int argc, char *argv[]) {
 
   // game itself
   startStopwatch(TICK_MS, STATS_TICKS);
-  int result = startGame(&ctx);
+  bool result = startGame(&ctx);
 
   // cleanup
   free(text.str);
@@ -71,6 +71,9 @@ bool startGame(GameContext *ctx) {
     else if (isNextPage || isPrevPage) {
       int dir = isNextPage ? 1 : -1;
       handlePageFlip(ctx, dir);
+
+      // flush input-buffer every page
+      clearInputBuffer();
     }
 
     // actual input

@@ -14,6 +14,7 @@ static struct termios old;
 static WinSize winSize = {};
 
 static size_t maxBufSize = BUFSIZ;
+static size_t currentBufSize = 0;
 static int ttyFd = -1;
 
 static void saveTermState(void);
@@ -79,18 +80,19 @@ void restoreTerm(void) {
 // polls a single char and, when needed, clears the input buffer
 // just carries on if either step fails
 char getCharAndClearBuffer(void) {
-  static size_t currentBufSize = 0;
-
   char c;
   read(getTty(), &c, 1);
 
   currentBufSize++;
-  if (currentBufSize > maxBufSize) {
-    currentBufSize = 0;
-    tcflush(getTty(), TCIFLUSH);
-  }
+  if (currentBufSize > maxBufSize)
+    clearInputBuffer();
 
   return c;
+}
+
+void clearInputBuffer(void) {
+  currentBufSize = 0;
+  tcflush(getTty(), TCIFLUSH);
 }
 
 void setMaxBufSize(size_t bufSize) {
