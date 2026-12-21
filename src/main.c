@@ -33,7 +33,6 @@ int main(int argc, char *argv[]) {
   destroyGameCtx(&ctx);
   killStopWatch();
   endGame(result);
-  restoreTerm();
 }
 
 // main loop
@@ -148,7 +147,6 @@ void destroyGameCtx(GameContext *ctx) {
 }
 
 // assuming the escape char (ESC + '[') was caught beforehand
-// returns the new user pos
 void handleMovement(char c, Cursor *cursor,
                     const TypingInfo *typing, const PagingInfo *paging) {
   // ESC + '[' + {A,B,C,D} maps to arrow keys
@@ -197,7 +195,6 @@ void handlePageFlip(GameContext *ctx, int dir) {
   funlockfile(stdout);
 }
 
-// returns the new user pos
 void handleDeletion(Cursor *cursor, TypingInfo *typing,
                     UserStats *userStats) {
   if (!withinPage(cursor->pos - 1, typing))
@@ -210,7 +207,6 @@ void handleDeletion(Cursor *cursor, TypingInfo *typing,
   updateCharStateAndStats(cursor->pos, UNTYPED, typing->charStates, userStats);
 }
 
-// returns the new user pos
 void handleInput(char c, Cursor *cursor, TypingInfo *typing,
                  UserStats *userStats) {
   if (!withinPage(cursor->pos, typing))
