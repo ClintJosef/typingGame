@@ -12,6 +12,7 @@ int getTty(void);
 void initTerm(void);
 void restoreTerm(void);
 char getCharAndClearBuffer(void);
+void clearInputBuffer(void);
 void setMaxBufSize(size_t bufSize);
 const WinSize *getWinSize(void);
 void updateWinSize(void);

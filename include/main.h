@@ -9,7 +9,7 @@
 #include <time.h>
 
 #define CHEAT_THRESHOLD     800
-#define MAX_BUF_SIZE        4
+#define MAX_BUF_SIZE        9
 #define TICK_MS             16
 #define STATS_TICKS         30
 #define TEXT_OFFSET         4
@@ -29,21 +29,20 @@ typedef struct {
   PagingInfo paging;
   UserStats userStats;
   Box box;
-
-  size_t userPos;
-  int *pagePositions;
+  Cursor cursor;
+  size_t *pagePositions;
 } GameContext;
 
 bool startGame(GameContext *ctx);
 void createGameCtx(GameContext *ctx, const String *text,
                    const WinSize *winSize);
 void destroyGameCtx(GameContext *ctx);
-size_t handleMovement(char c, size_t userPos,
-                      const TypingInfo *typing, const PagingInfo *paging);
+void handleMovement(char c, Cursor *cursor,
+                    const TypingInfo *typing, const PagingInfo *paging);
 void handlePageFlip(GameContext *ctx, int dir);
-size_t handleDeletion(size_t userPos, TypingInfo *typing, UserStats *userStats);
-size_t handleInput(char c, size_t userPos, TypingInfo *typing,
-                   UserStats *userStats);
+void handleDeletion(Cursor *cursor, TypingInfo *typing, UserStats *userStats);
+void handleInput(char c, Cursor *cursor,
+                 TypingInfo *typing, UserStats *userStats);
 void endGame(bool cheated);
 
 #endif

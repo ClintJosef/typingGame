@@ -14,39 +14,13 @@ static struct termios old;
 static WinSize winSize = {};
 
 static size_t maxBufSize = BUFSIZ;
+static size_t currentBufSize = 0;
 static int ttyFd = -1;
 
-static void saveTermState(void) {
-  if (tcgetattr(getTty(), &old) == -1)
-    FATAL();
-}
-
-// cant call FATAL() since its not async-signal-safe
-static int restoreTermState(void) {
-  return tcsetattr(getTty(), TCSAFLUSH, &old);
-}
-
-// read termios and tcsetattr man pages on how this works
-static void disableCanonicalInput(void) {
-  struct termios tc;
-  if (tcgetattr(getTty(), &tc) == -1)
-    FATAL();
-
-  tc.c_cc[VMIN] = 1;
-  tc.c_cc[VTIME] = 0;
-  tc.c_lflag &= ~(ICANON | ECHO);
-
-  if (tcsetattr(getTty(), TCSAFLUSH, &tc) == -1)
-    FATAL();
-}
-
-static void handleSignal(int sig) {
-  restoreTerm();
-
-  // apparently signals start at exit code 129
-  // but their numbering (see 'trap -l') starts at 1?
-  _exit(128 + sig);
-}
+static void saveTermState(void);
+static int restoreTermState(void);
+static void disableCanonicalInput(void);
+static void handleSignal(int sig);
 
 // since we read from stdin at the very start it wont be usable at this point
 // so, we read from the current program's "stdin"! (/dev/tty)
@@ -106,17 +80,19 @@ void restoreTerm(void) {
 // polls a single char and, when needed, clears the input buffer
 // just carries on if either step fails
 char getCharAndClearBuffer(void) {
-  static size_t currentBufSize = 0;
-
   char c;
   read(getTty(), &c, 1);
 
-  if (currentBufSize++ > maxBufSize) {
-    currentBufSize = 0;
-    tcflush(getTty(), TCIFLUSH);
-  }
+  currentBufSize++;
+  if (currentBufSize > maxBufSize)
+    clearInputBuffer();
 
   return c;
+}
+
+void clearInputBuffer(void) {
+  currentBufSize = 0;
+  tcflush(getTty(), TCIFLUSH);
 }
 
 void setMaxBufSize(size_t bufSize) {
@@ -136,4 +112,36 @@ void updateWinSize(void) {
 
   winSize.rows = ws.ws_row;
   winSize.cols = ws.ws_col;
+}
+
+static void saveTermState(void) {
+  if (tcgetattr(getTty(), &old) == -1)
+    FATAL();
+}
+
+// cant call FATAL() since its not async-signal-safe
+static int restoreTermState(void) {
+  return tcsetattr(getTty(), TCSAFLUSH, &old);
+}
+
+// read termios and tcsetattr man pages on how this works
+static void disableCanonicalInput(void) {
+  struct termios tc;
+  if (tcgetattr(getTty(), &tc) == -1)
+    FATAL();
+
+  tc.c_cc[VMIN] = 1;
+  tc.c_cc[VTIME] = 0;
+  tc.c_lflag &= ~(ICANON | ECHO);
+
+  if (tcsetattr(getTty(), TCSAFLUSH, &tc) == -1)
+    FATAL();
+}
+
+static void handleSignal(int sig) {
+  restoreTerm();
+
+  // apparently signals start at exit code 129
+  // but their numbering (see 'trap -l') starts at 1?
+  _exit(128 + sig);
 }
