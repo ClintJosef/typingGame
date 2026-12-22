@@ -279,27 +279,28 @@ void updateCharStateAndStats(size_t pos, CharState state, CharState *states,
 
 void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
                           double elapsedTime) {
-  // pretty useful
   static double prevTime = 0;
   static double prevTyped = 0;
+
+  // NaN and infinity check because userStats->typed can be 0
+  double accuracy = 100.0 * userStats->correct / userStats->typed;
+  tStats->accuracy = isfinite(accuracy) ? accuracy : 0;
+
+  double progress = 100.0 * userStats->correct / userStats->required;
+  tStats->progress = userStats->correct < userStats->required ? progress : 100;
+  // no need to calculate the wpm
+  if (tStats->progress >= 100)
+    return;
 
   // for delta wpm
   double dt = elapsedTime - prevTime;
   double dTyped = userStats->typed - prevTyped;
-  // values are saved for the next function call
   prevTime = elapsedTime;
   prevTyped = userStats->typed;
 
   // arbitrary 5-letter words per minute
   tStats->wpm = (double)dTyped / 5 / dt * 60;
   tStats->avgWpm = (double)userStats->typed / 5 / elapsedTime * 60;
-
-  double accuracy = 100.0 * userStats->correct / userStats->typed;
-  double progress = 100.0 * userStats->correct / userStats->required;
-
-  // NaN and infinity check because userStats->typed can be 0
-  tStats->accuracy = isfinite(accuracy) ? accuracy : 0;
-  tStats->progress = userStats->correct < userStats->required ? progress : 100;
 
   checkCheating(tStats->wpm);
 }

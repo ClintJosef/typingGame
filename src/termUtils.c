@@ -34,6 +34,8 @@ int getTty(void) {
   return ttyFd;
 }
 
+// prepare terminal for the game
+// restoreTerm is automatically called on any form of program exit
 void initTerm(void) {
   // save state
   saveScreen();
@@ -51,30 +53,23 @@ void initTerm(void) {
   signal(SIGBUS, handleSignal);
   signal(SIGINT, handleSignal);
   signal(SIGTSTP, handleSignal);
+
   atexit(restoreTerm);
 }
 
 // can get called asynchronously, so available functions are limited
 // see https://www.man7.org/linux/man-pages/man7/signal-safety.7.html
 void restoreTerm(void) {
-  // set a 'failed' flag instead of exiting early
-  bool failed = false;
-
   // flush any io still being processed
-  if (tcflush(getTty(), TCIOFLUSH) == -1)
-    failed = true;
+  tcflush(getTty(), TCIOFLUSH);
 
   restoreScreen();
   showCursor();
 
   // reenable canonical input mode
-  if (restoreTermState() == -1)
-    failed = true;
+  restoreTermState();
 
   close(getTty());
-
-  if (failed)
-    _exit(EXIT_FAILURE);
 }
 
 // polls a single char and, when needed, clears the input buffer
