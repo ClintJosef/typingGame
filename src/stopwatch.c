@@ -2,8 +2,8 @@
 #include "ansi.h"
 #include "draw.h"
 #include "safety.h"
+#include "termUtils.h"
 #include "typingUtils.h"
-#include <poll.h>
 #include <pthread.h>
 #include <stdatomic.h>
 #include <stdbool.h>
@@ -26,14 +26,12 @@ static _Atomic(UserStats) stats;
 
 static void *stopwatchThread(void *arg);
 
-// my own sleep (uses linux's poll)
+// my own sleep (uses unix's select())
 void milisleep(int ms) {
-  static struct pollfd pfd = {
-    .fd = -1,
-  };
+  static int invalidFd = -1;
 
   // since -1 is an invalid fd, this effectively blocks until the timeout
-  if (poll(&pfd, 1, ms) != 0)
+  if (pollFd(1, &invalidFd, ms) < 0)
     FATAL();
 }
 

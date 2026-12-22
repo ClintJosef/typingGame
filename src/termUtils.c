@@ -2,11 +2,13 @@
 #include "safety.h"
 #include "termUtils.h"
 #include <fcntl.h>
+#include <poll.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <sys/select.h>
 #include <termios.h>
 #include <unistd.h>
 
@@ -26,12 +28,32 @@ static void handleSignal(int sig);
 // so, we read from the current program's "stdin"! (/dev/tty)
 int getTty(void) {
   if (ttyFd == -1)
-    ttyFd = open("/dev/tty", O_RDWR);
+    ttyFd = open("/dev/tty", O_RDWR | O_NONBLOCK);
   // if open() failed
   if (ttyFd == -1)
     FATAL();
 
   return ttyFd;
+}
+
+// alternative to poll() using select() since polling /dev/tty on macos is broken for some reason
+// timeout is in miliseconds, waits indefinitely if timeout < 0
+int pollFd(size_t nfds, int fds[nfds], int timeout) {
+  fd_set readFds, writeFds;
+  for (size_t i = 0; i < nfds; i++) {
+    FD_SET(fds[i], &readFds);
+    FD_SET(fds[i], &writeFds);
+  }
+
+  // translate timeout into a timeval struct
+  struct timeval tv = {
+    .tv_sec = timeout / 1000,
+    .tv_usec = timeout % 1000 * 1000,
+  };
+
+  // pass in a null pointer if timeout < 0 (waits indefinitely)
+  struct timeval *ptv = timeout < 0 ? NULL : &tv;
+  return select(nfds, &readFds, &writeFds, NULL, ptv);
 }
 
 // prepare terminal for the game
@@ -70,19 +92,37 @@ void restoreTerm(void) {
   restoreTermState();
 
   close(getTty());
+  ttyFd = -1;
 }
 
-// polls a single char and, when needed, clears the input buffer
-// just carries on if either step fails
-char getCharAndClearBuffer(void) {
+// reads a char independent of the input buffer
+char getRawChar(void) {
   char c;
   read(getTty(), &c, 1);
 
-  currentBufSize++;
+  return c;
+}
+
+// reads the amount of bytes from /dev/tty (until a given timeout)
+// when needed, clears the input buffer
+// returns the amount of bytes read
+size_t readAndClearBuffer(size_t size, char buf[size], int timeout) {
+  // wait for /dev/tty to be ready
+  if (ttyFd == -1)
+    return 0;
+  if (pollFd(1, &ttyFd, timeout) == -1)
+    FATAL();
+
+  // read bytes into the buffer
+  size_t n = read(getTty(), buf, size);
+  if (n <= 0)
+    return 0;
+
+  currentBufSize += n;
   if (currentBufSize > maxBufSize)
     clearInputBuffer();
 
-  return c;
+  return n;
 }
 
 void clearInputBuffer(void) {
@@ -120,6 +160,7 @@ static int restoreTermState(void) {
 }
 
 // read termios and tcsetattr man pages on how this works
+
 static void disableCanonicalInput(void) {
   struct termios tc;
   if (tcgetattr(getTty(), &tc) == -1)
