@@ -1,6 +1,7 @@
 #include "ansi.h"
 #include "args.h"
 #include "draw.h"
+#include "input.h"
 #include "main.h"
 #include "safety.h"
 #include "stopwatch.h"
@@ -26,12 +27,14 @@ int main(int argc, char *argv[]) {
 
   // game itself
   startStopwatch(TICK_MS, STATS_TICKS);
+  startInputThread(MAX_BUF_SIZE, INPUT_TIMEOUT_MS);
   bool result = startGame(&ctx);
 
   // cleanup
   free(text.str);
   destroyGameCtx(&ctx);
   killStopWatch();
+  killInputThread();
   endGame(result);
 }
 
@@ -47,39 +50,34 @@ bool startGame(GameContext *ctx) {
   fflush(stdout);
   funlockfile(stdout);
 
-  char c;
-  bool escaped = false;
-  bool isNextPage, isPrevPage, isBackspace, isPrintable;
-
   while (!hasWon(&ctx->userStats) && !hasCheated()) {
-    c = getCharAndClearBuffer();
+    InputEvent event;
+    if (nextInputEvent(&event) != 0)
+      continue;
 
-    // check these first so we dont trigger isPrevPage and isPrintable on
-    // the '[' thats part of the escape sequence
-    isPrevPage = c == '[' && !escaped;
-    isPrintable = isprint(c) && !escaped;
-
-    // catch escape sequence (and check the other flags)
-    escaped = detectEscSequence(c);
-    isBackspace = c == 127 || c == 8;
-    isNextPage = c == ']';
-
-    // cursor/page movement
-    if (escaped)
-      handleMovement(c, &ctx->cursor, &ctx->typing, &ctx->paging);
-    else if (isNextPage || isPrevPage) {
-      int dir = isNextPage ? 1 : -1;
-      handlePageFlip(ctx, dir);
-
-      // flush input-buffer every page
-      clearInputBuffer();
-    }
-
-    // actual input
-    else if (isBackspace)
+    // handle input
+    switch (event.type) {
+    case ESCAPE: // cursor movement (arrow keys are an escape sequence)
+      handleMovement(event.key, &ctx->cursor, &ctx->typing, &ctx->paging);
+      break;
+    case NONE:
+      switch (event.key) {
+      case PREV_PAGE: // page navigation
+      case NEXT_PAGE:
+        int dir = event.key == NEXT_PAGE ? 1 : -1;
+        handlePageFlip(ctx, dir);
+        break;
+      default: // text input
+        handleInput(event.key, &ctx->cursor, &ctx->typing, &ctx->userStats);
+        break;
+      }
+      break;
+    case BACKSPACE: // delete input
       handleDeletion(&ctx->cursor, &ctx->typing, &ctx->userStats);
-    else if (isPrintable)
-      handleInput(c, &ctx->cursor, &ctx->typing, &ctx->userStats);
+      break;
+    default:
+      break;
+    }
 
     // redraw
     flockfile(stdout);
@@ -237,5 +235,5 @@ void endGame(bool cheated) {
   fflush(stdout);
 
   // esc key
-  while (getCharAndClearBuffer() != 27);
+  while (getRawChar() != 27);
 }

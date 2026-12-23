@@ -9,9 +9,11 @@ typedef struct {
 } WinSize;
 
 int getTty(void);
+int pollFd(size_t nfds, int fds[nfds], int timeout);
 void initTerm(void);
 void restoreTerm(void);
-char getCharAndClearBuffer(void);
+char getRawChar(void);
+size_t readAndClearBuffer(size_t size, char buf[size], int timeout);
 void clearInputBuffer(void);
 void setMaxBufSize(size_t bufSize);
 const WinSize *getWinSize(void);

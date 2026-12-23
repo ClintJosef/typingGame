@@ -9,10 +9,13 @@
 #include <time.h>
 
 #define CHEAT_THRESHOLD     800
-#define MAX_BUF_SIZE        9
+#define MAX_BUF_SIZE        16
+#define INPUT_TIMEOUT_MS    10
 #define TICK_MS             16
 #define STATS_TICKS         30
 #define TEXT_OFFSET         4
+#define NEXT_PAGE           ']'
+#define PREV_PAGE           '['
 
 #define CURRENT_TIME        time(NULL)
 #define DEFAULT_TEXT_SIZE \
