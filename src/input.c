@@ -157,6 +157,13 @@ static void parseInputBuffer(size_t bytesRead, size_t queueSize,
       i += 3;
     }
 
+    // CTRL + ...
+    else if (c > 0 && c < 27) {
+      event.type = CONTROL;
+      event.key = c;
+      i++;
+    }
+
     // only catch backspace key for now
     else if (c == 127 || c == 8) {
       event.type = BACKSPACE;

@@ -55,27 +55,23 @@ bool startGame(GameContext *ctx) {
     if (nextInputEvent(&event) != 0)
       continue;
 
-    // handle input
+    // handle event
     switch (event.type) {
-    case ESCAPE: // cursor movement (arrow keys are an escape sequence)
+    case ESCAPE:
+      // cursor movement (arrow keys are an escape sequence)
       handleMovement(event.key, &ctx->cursor, &ctx->typing, &ctx->paging);
       break;
-    case NONE:
-      switch (event.key) {
-      case PREV_PAGE: // page navigation
-      case NEXT_PAGE:
-        int dir = event.key == NEXT_PAGE ? 1 : -1;
-        handlePageFlip(ctx, dir);
-        break;
-      default: // text input
-        handleInput(event.key, &ctx->cursor, &ctx->typing, &ctx->userStats);
-        break;
-      }
+    case CONTROL:
+      // page navigation
+      handlePageFlip(event.key, ctx);
       break;
-    case BACKSPACE: // delete input
+    case BACKSPACE:
+      // delete text
       handleDeletion(&ctx->cursor, &ctx->typing, &ctx->userStats);
       break;
     default:
+      // text input
+      handleInput(event.key, &ctx->cursor, &ctx->typing, &ctx->userStats);
       break;
     }
 
@@ -144,15 +140,14 @@ void destroyGameCtx(GameContext *ctx) {
   free(ctx->pagePositions);
 }
 
-// assuming the escape char (ESC + '[') was caught beforehand
+// assuming the escape code (ESC + '[') was caught beforehand
+// otherwise the normal keycodes (ABCD) would also trigger cursor movement
 void handleMovement(char c, Cursor *cursor,
                     const TypingInfo *typing, const PagingInfo *paging) {
-  // ESC + '[' + {A,B,C,D} maps to arrow keys
-  // if the escape char wasnt caught then literal ABCD would move the cursor
-  bool up = c == 'A';
-  bool down = c == 'B';
-  bool right = c == 'C';
-  bool left = c == 'D';
+  bool up = c == KEY_CURSOR_UP;         // 'A' (65)
+  bool down = c == KEY_CURSOR_DOWN;     // 'B' (66)
+  bool right = c == KEY_CURSOR_RIGHT;   // 'C' (67)
+  bool left = c == KEY_CURSOR_LEFT;     // 'D' (68)
   if (!(up || down || right || left))
     return;
 
@@ -165,11 +160,16 @@ void handleMovement(char c, Cursor *cursor,
 
 // only function that actually needs the whole context
 // saves the user's current page position, then moves to the next/prev page
-void handlePageFlip(GameContext *ctx, int dir) {
+void handlePageFlip(char c, GameContext *ctx) {
   const PagingInfo *paging = &ctx->paging;
   // only one page
   if (paging->pages < 1)
     return;
+
+  // wrong keybind
+  if (c != KEY_NEXT_PAGE && c != KEY_PREV_PAGE)
+    return;
+  int dir = c == KEY_NEXT_PAGE ? 1 : -1;
 
   TypingInfo *typing = &ctx->typing;
   Cursor *cursor = &ctx->cursor;
