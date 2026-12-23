@@ -2,6 +2,7 @@
 #define MAIN_H
 
 #include "draw.h" // IWYU pragma: keep
+#include "input.h"
 #include "termUtils.h"
 #include "textGen.h"
 #include "typingUtils.h"
@@ -9,13 +10,21 @@
 #include <time.h>
 
 #define CHEAT_THRESHOLD     800
+
 #define MAX_BUF_SIZE        16
+
 #define INPUT_TIMEOUT_MS    10
 #define TICK_MS             16
 #define STATS_TICKS         30
+
 #define TEXT_OFFSET         4
-#define NEXT_PAGE           ']'
-#define PREV_PAGE           '['
+
+#define KEY_CURSOR_UP       UP_ARROW
+#define KEY_CURSOR_DOWN     DOWN_ARROW
+#define KEY_CURSOR_RIGHT    RIGHT_ARROW
+#define KEY_CURSOR_LEFT     LEFT_ARROW
+#define KEY_PREV_PAGE       CTRL_H
+#define KEY_NEXT_PAGE       CTRL_L
 
 #define CURRENT_TIME        time(NULL)
 #define DEFAULT_TEXT_SIZE \
@@ -42,7 +51,7 @@ void createGameCtx(GameContext *ctx, const String *text,
 void destroyGameCtx(GameContext *ctx);
 void handleMovement(char c, Cursor *cursor,
                     const TypingInfo *typing, const PagingInfo *paging);
-void handlePageFlip(GameContext *ctx, int dir);
+void handlePageFlip(char c, GameContext *ctx);
 void handleDeletion(Cursor *cursor, TypingInfo *typing, UserStats *userStats);
 void handleInput(char c, Cursor *cursor,
                  TypingInfo *typing, UserStats *userStats);
