@@ -183,7 +183,7 @@ static void *inputThread(void *args) {
   free(inputArgs);
 
   // raw inputted bytes to parse
-  char *buf = mallocOrFatal(queue.capac);
+  char *buf = mallocOrFatal(bufSize);
 
   // run until killInputThread is called
   while (running) {

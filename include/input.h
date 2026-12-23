@@ -1,16 +1,12 @@
 #ifndef INPUT_H
 #define INPUT_H
 
-#include <os/base.h>
-#include <pthread.h>
-#include <semaphore.h>
 #include <stdlib.h>
 
 typedef enum : unsigned char {
   NONE = 0,
   ESCAPE,
   BACKSPACE,
-  ARROW,
 } EventType;
 
 typedef struct {

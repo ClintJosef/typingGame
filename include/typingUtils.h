@@ -8,7 +8,12 @@
 typedef struct Box Box;
 
 // UNTYPED = 0 for calloc (just to be safe)
-typedef enum { UNTYPED = 0, INCORRECT, CORRECT, STATE_COUNT} CharState;
+typedef enum : unsigned char {
+  UNTYPED = 0,
+  INCORRECT,
+  CORRECT,
+  STATE_COUNT,
+} CharState;
 
 typedef struct {
   size_t correct;
