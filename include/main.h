@@ -36,6 +36,11 @@
     .maxWordSntn = 6, \
   })
 
+typedef enum : unsigned char {
+  INPUT,
+  NAVIGATE,
+} Mode;
+
 typedef struct {
   TypingInfo typing;
   PagingInfo paging;
@@ -43,6 +48,7 @@ typedef struct {
   Box box;
   Cursor cursor;
   size_t *pagePositions;
+  Mode mode;
 } GameContext;
 
 bool startGame(GameContext *ctx);

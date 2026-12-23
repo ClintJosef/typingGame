@@ -43,8 +43,8 @@ typedef struct {
   size_t *lineOffsets;
   size_t *pageLines;
   size_t textOffset;
-  size_t pages;
-  size_t lines;
+  size_t maxPageIndex;
+  size_t maxLineIndex;
 } PagingInfo;
 
 typedef struct {

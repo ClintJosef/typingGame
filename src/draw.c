@@ -175,7 +175,7 @@ void displayPageInfo(const TypingInfo * typing, const PagingInfo * paging) {
   static int prevDigits = 1;
 
   size_t currPage = typing->currPage + 1;
-  TEXTF("┤Page %zu of %zu├", currPage, paging->pages + 1);
+  TEXTF("┤Page %zu of %zu├", currPage, paging->maxPageIndex + 1);
 
   // redraw the lines to the right since the box borders arent redrawn
   int currDigits = DIGITS(currPage);

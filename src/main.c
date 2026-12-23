@@ -28,14 +28,14 @@ int main(int argc, char *argv[]) {
   // game itself
   startStopwatch(TICK_MS, STATS_TICKS);
   startInputThread(MAX_BUF_SIZE, INPUT_TIMEOUT_MS);
-  bool result = startGame(&ctx);
+  bool cheated = startGame(&ctx);
 
   // cleanup
   free(text.str);
   destroyGameCtx(&ctx);
   killStopWatch();
   killInputThread();
-  endGame(result);
+  endGame(cheated);
 }
 
 // main loop
@@ -121,7 +121,8 @@ void createGameCtx(GameContext *ctx, const String *text,
     .required = validChars,
   };
 
-  ctx->pagePositions = callocOrFatal(ctx->paging.pages + 1, sizeof(size_t));
+  ctx->pagePositions = callocOrFatal(ctx->paging.maxPageIndex + 1,
+                                     sizeof(size_t));
   ctx->cursor = (Cursor) {
     .pos = 0,
     .prevPos = 0,
@@ -163,7 +164,7 @@ void handleMovement(char c, Cursor *cursor,
 void handlePageFlip(char c, GameContext *ctx) {
   const PagingInfo *paging = &ctx->paging;
   // only one page
-  if (paging->pages < 1)
+  if (paging->maxPageIndex < 1)
     return;
 
   // wrong keybind
@@ -180,7 +181,7 @@ void handlePageFlip(char c, GameContext *ctx) {
   ctx->pagePositions[typing->currPage] = cursor->pos - typing->pageOffset;
 
   // flip page
-  typing->currPage = wrap(typing->currPage + dir, 0, paging->pages);
+  typing->currPage = wrap(typing->currPage + dir, 0, paging->maxPageIndex);
   getPage(typing, paging);
 
   // restore page position, skipping leading newlines
@@ -218,7 +219,11 @@ void handleInput(char c, Cursor *cursor, TypingInfo *typing,
   // update user data
   updateCharStateAndStats(cursor->pos, state, typing->charStates, userStats);
   typing->userInput[cursor->pos] = c;
-  cursor->pos++;
+
+  // advance cursor
+  size_t pageOffset = typing->pageOffset;
+  size_t pageEnd = pageOffset + typing->pageSize - 2;
+  cursor->pos = wrap(cursor->pos + 1, pageOffset, pageEnd);
 
   // skip leading newlines
   cursor->pos = skipNewlines(cursor->pos, 1, typing);
@@ -226,12 +231,12 @@ void handleInput(char c, Cursor *cursor, TypingInfo *typing,
 
 void endGame(bool cheated) {
   int msgPos = cheated ? 1 : TEXT_OFFSET - 1;
-  char *msg = cheated ? "You dirty cheater." : "Done!";
+  const char *MSG = cheated ? "You dirty cheater." : "Done!";
 
   if (cheated)
     eraseScreen();
   moveCursor(msgPos, 1);
-  printf("%s (press esc to exit)", msg);
+  printf("%s (press esc to exit)", MSG);
   fflush(stdout);
 
   // esc key

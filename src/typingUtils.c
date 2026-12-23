@@ -85,8 +85,8 @@ void moveX(Cursor *cursor, int dir,
   (void) paging;
 
   size_t pageOffset = typing->pageOffset;
-  size_t pageMax = pageOffset + typing->pageSize;
-  size_t newPos = wrap(cursor->pos + dir, pageOffset, pageMax - 2);
+  size_t pageEnd = pageOffset + typing->pageSize;
+  size_t newPos = wrap(cursor->pos + dir, pageOffset, pageEnd - 2);
 
   cursor->prevPos = cursor->pos;
   cursor->pos = skipNewlines(newPos, dir, typing);
@@ -104,11 +104,17 @@ size_t skipNewlines(size_t userPos, int dir, const TypingInfo *typing) {
 // wrap around a range using modulo
 // didnt know where else to put this
 long long wrap(long long a, long long min, long long max) {
-  if (a > max)
-    return min;
-  if (a < min)
-    return max;
-  return a;
+  long long range = max - min + 1;
+  /*
+    1. (a - min) % range ensures a > -range
+    2. + range ensures a >= 0
+    3. % range ensures 0 <= a < range
+    4. + min ensures min <= a < range + min
+
+    since range is inclusive of max, this becomes:
+    min <= a <= max
+  */
+  return min + ((a - min) % range + range) % range;
 }
 
 // basically calculates text metadata (PagingInfo and TypingInfo's page)
@@ -124,8 +130,8 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
   size_t *pageLines = callocOrFatal(maxPages, sizeof(size_t));
 
   // both pages and lines are 0-indexed
-  size_t pages = 0;
-  size_t lines = 0;
+  size_t pageIndex = 0;
+  size_t lineIndex = 0;
   size_t col = 1;
 
   // all non-newline (and non-null) chars
@@ -164,16 +170,16 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
         offset++;
 
       // next page
-      if (pageLines[pages] + 1 >= pageHeight) {
-        pages++;
-        pageOffsets[pages] = offset;
+      if (pageLines[pageIndex] + 1 >= pageHeight) {
+        pageIndex++;
+        pageOffsets[pageIndex] = offset;
       }
 
       // next line
       else
-        pageLines[pages]++;
-      lines++;
-      lineOffsets[lines] = offset;
+        pageLines[pageIndex]++;
+      lineIndex++;
+      lineOffsets[lineIndex] = offset;
     }
 
     // save the wrapped word for the next line
@@ -182,8 +188,8 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
   }
 
   // index of the LAST page/line
-  paging->pages = pages;
-  paging->lines = lines;
+  paging->maxPageIndex = pageIndex;
+  paging->maxLineIndex = lineIndex;
 
   paging->pageOffsets = pageOffsets;
   paging->lineOffsets = lineOffsets;
@@ -198,10 +204,10 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
 // update current page
 void getPage(TypingInfo *typing, const PagingInfo *paging) {
   size_t currPage = typing->currPage;
-  size_t pages = paging->pages;
+  size_t lastPage = paging->maxPageIndex;
   size_t offset = paging->pageOffsets[currPage];
   size_t end =
-    currPage < pages ? paging->pageOffsets[currPage + 1] : typing->textLen - 1;
+    currPage < lastPage ? paging->pageOffsets[currPage + 1] : typing->textLen - 1;
 
   // make sure the pages dont start/end with a newline
   while (typing->text[offset] == '\n')
@@ -217,7 +223,7 @@ void getPage(TypingInfo *typing, const PagingInfo *paging) {
 // works because an offset array is already sorted
 size_t findLine(size_t pos, const PagingInfo *paging) {
   size_t left = 0;
-  size_t right = paging->lines;
+  size_t right = paging->maxLineIndex;
 
   // no lines
   if (right == 0)
@@ -246,7 +252,8 @@ size_t getLineColumn(size_t pos, const PagingInfo *paging) {
 
 size_t getLineLength(size_t line, size_t textLen, const PagingInfo *paging) {
   size_t start = paging->lineOffsets[line];
-  size_t end = line < paging->lines ? paging->lineOffsets[line + 1] : textLen - 1;
+  size_t lastLine = paging->maxLineIndex;
+  size_t end = line < lastLine ? paging->lineOffsets[line + 1] : textLen - 1;
 
   return end - start;
 }

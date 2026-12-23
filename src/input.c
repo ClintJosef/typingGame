@@ -23,7 +23,7 @@ static void pushInputEvent(InputEvent event);
 static void createEventQueue(size_t size);
 static void destroyEventQueue(void);
 static void ensureQueueInitialized(void);
-static void parseInputBuffer(size_t bytesRead, size_t queueSize,
+static void parseInputBuffer(ssize_t bytesRead, size_t queueSize,
                              const char buf[queueSize]);
 static void *inputThread(void *args);
 
@@ -138,21 +138,24 @@ static void ensureQueueInitialized(void) {
 }
 
 // parse raw bytes and convert them into input events
-static void parseInputBuffer(size_t bytesRead, size_t queueSize,
+static void parseInputBuffer(ssize_t bytesRead, size_t queueSize,
                              const char buf[queueSize]) {
-  if (bytesRead == 0)
+  if (bytesRead <= 0)
     return;
 
   size_t i = 0;
-  while (i < bytesRead && i < queueSize) {
+  size_t n = bytesRead;
+  while (i < n && i < queueSize) {
     InputEvent event = {};
 
     char c = buf[i];
 
+    if (c == 27)
+      event.type = ESCAPE;
+
     // escape sequence (ESC + '[' + ...)
     // this only catches the next character (which is enough for arrow keys)
-    if (i + 2 < bytesRead && c == 27 && buf[i + 1] == '[') {
-      event.type = ESCAPE;
+    if (i + 2 < n && c == 27 && buf[i + 1] == '[') {
       event.key = buf[i + 2];
       i += 3;
     }
@@ -195,7 +198,7 @@ static void *inputThread(void *args) {
   // run until killInputThread is called
   while (running) {
     memset(buf, 0, bufSize);
-    size_t n = readAndClearBuffer(bufSize, buf, timeout);
+    ssize_t n = readAndClearBuffer(bufSize, buf, timeout);
     parseInputBuffer(n, bufSize, buf);
   }
 

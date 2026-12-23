@@ -106,7 +106,7 @@ char getRawChar(void) {
 // reads the amount of bytes from /dev/tty (until a given timeout)
 // when needed, clears the input buffer
 // returns the amount of bytes read
-size_t readAndClearBuffer(size_t size, char buf[size], int timeout) {
+ssize_t readAndClearBuffer(size_t size, char buf[size], int timeout) {
   // wait for /dev/tty to be ready
   if (ttyFd == -1)
     return 0;
@@ -114,9 +114,9 @@ size_t readAndClearBuffer(size_t size, char buf[size], int timeout) {
     FATAL();
 
   // read bytes into the buffer
-  size_t n = read(getTty(), buf, size);
+  ssize_t n = read(getTty(), buf, size);
   if (n <= 0)
-    return 0;
+    return n;
 
   currentBufSize += n;
   if (currentBufSize > maxBufSize)

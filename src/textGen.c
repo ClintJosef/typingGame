@@ -14,7 +14,6 @@
 */
 
 // neat way to include resources introduced in c23 (also constexpr)
-// apparently have to manually src the null-byte (was causing issues without it)
 static constexpr char LOWER_WORDS[] = {
 #embed "words/lower.txt"
 };
