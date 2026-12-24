@@ -40,11 +40,10 @@
 #define STARTING_MODE       INPUT
 
 typedef enum : unsigned char {
-  ACTION_SUCCEEDED = 0,
-  ACTION_FAILED,
-  ACTION_INCORRECT_KEYBIND,
-  ACTION_NOT_HANDLED,
-} ReturnAction;
+  EVENT_SUCCEEDED = 0,
+  EVENT_FAILED,
+  EVENT_NOT_HANDLED,
+} ReturnEvent;
 
 typedef struct {
   TypingInfo typing;
@@ -56,7 +55,7 @@ typedef struct {
   Mode mode;
 } GameContext;
 
-typedef ReturnAction (*EventHandler)(GameContext *, InputEvent);
+typedef ReturnEvent (*EventHandler)(GameContext *, InputEvent);
 
 extern const EventHandler EVENT_HANDLERS[MODE_COUNT][MAX_MODE_HANDLERS];
 
@@ -67,10 +66,10 @@ void destroyGameCtx(GameContext *ctx);
 void cycleModes(Mode *mode);
 void handleModeEvent(GameContext *ctx, InputEvent event);
 
-ReturnAction handleMovement(GameContext *ctx, InputEvent event);
-ReturnAction handlePageFlip(GameContext *ctx, InputEvent event);
-ReturnAction handleDeletion(GameContext *ctx, InputEvent event);
-ReturnAction handleInput(GameContext *ctx, InputEvent event);
+ReturnEvent handleMovement(GameContext *ctx, InputEvent event);
+ReturnEvent handlePageFlip(GameContext *ctx, InputEvent event);
+ReturnEvent handleDeletion(GameContext *ctx, InputEvent event);
+ReturnEvent handleInput(GameContext *ctx, InputEvent event);
 
 void endGame(bool cheated);
 

@@ -74,11 +74,13 @@ bool startGame(GameContext *ctx) {
     // handle event
     switch (event.type) {
     case ESCAPE:
+      // just escape was pressed
       if (event.key == 0)
         cycleModes(&ctx->mode);
       break;
     default:
       handleModeEvent(ctx, event);
+      break;
     }
 
     // redraw
@@ -161,8 +163,8 @@ void cycleModes(Mode *mode) {
 void handleModeEvent(GameContext *ctx, InputEvent event) {
   const EventHandler *handler = EVENT_HANDLERS[ctx->mode];
   while (*handler) {
-    ReturnAction ret = (*handler)(ctx, event);
-    if (ret != ACTION_NOT_HANDLED)
+    ReturnEvent ret = (*handler)(ctx, event);
+    if (ret != EVENT_NOT_HANDLED)
       break;
     handler++;
   }
@@ -170,14 +172,14 @@ void handleModeEvent(GameContext *ctx, InputEvent event) {
 
 // assuming the escape code (ESC + '[') was caught beforehand
 // otherwise the normal keycodes (ABCD) would also trigger cursor movement
-ReturnAction handleMovement(GameContext *ctx, InputEvent event) {
+ReturnEvent handleMovement(GameContext *ctx, InputEvent event) {
   bool up = event.key == KEY_CURSOR_UP;         // 'A' (65)
   bool down = event.key == KEY_CURSOR_DOWN;     // 'B' (66)
   bool right = event.key == KEY_CURSOR_RIGHT;   // 'C' (67)
   bool left = event.key == KEY_CURSOR_LEFT;     // 'D' (68)
   // wrong action
   if (!(up || down || right || left))
-    return ACTION_NOT_HANDLED;
+    return EVENT_NOT_HANDLED;
 
   int dir = right || down ? 1 : -1;
   bool horizontal = left || right;
@@ -186,20 +188,20 @@ ReturnAction handleMovement(GameContext *ctx, InputEvent event) {
   moveFunc(&ctx->cursor, dir, &ctx->typing, &ctx->paging);
 
   // movement succeeded
-  return ACTION_SUCCEEDED;
+  return EVENT_SUCCEEDED;
 }
 
 // only function that actually needs the whole context
 // saves the user's current page position, then moves to the next/prev page
-ReturnAction handlePageFlip(GameContext *ctx, InputEvent event) {
+ReturnEvent handlePageFlip(GameContext *ctx, InputEvent event) {
   // wrong keybind
   if (event.key != KEY_NEXT_PAGE && event.key != KEY_PREV_PAGE)
-    return ACTION_NOT_HANDLED;
+    return EVENT_NOT_HANDLED;
 
   const PagingInfo *paging = &ctx->paging;
   // only one page
   if (paging->maxPageIndex < 1)
-    return ACTION_FAILED;
+    return EVENT_FAILED;
 
   int dir = event.key == KEY_NEXT_PAGE ? 1 : -1;
 
@@ -225,20 +227,20 @@ ReturnAction handlePageFlip(GameContext *ctx, InputEvent event) {
   funlockfile(stdout);
 
   // page flip succeeded
-  return ACTION_SUCCEEDED;
+  return EVENT_SUCCEEDED;
 }
 
-ReturnAction handleDeletion(GameContext *ctx, InputEvent event) {
+ReturnEvent handleDeletion(GameContext *ctx, InputEvent event) {
   // wrong action
   if (event.type != BACKSPACE)
-    return ACTION_NOT_HANDLED;
+    return EVENT_NOT_HANDLED;
 
   Cursor *cursor = &ctx->cursor;
   TypingInfo *typing = &ctx->typing;
   UserStats *userStats = &ctx->userStats;
 
   if (!withinPage(cursor->pos - 1, typing))
-    return ACTION_FAILED;
+    return EVENT_FAILED;
   cursor->prevPos = cursor->pos;
 
   // move back while skipping trailing newlines
@@ -247,20 +249,20 @@ ReturnAction handleDeletion(GameContext *ctx, InputEvent event) {
   updateCharStateAndStats(cursor->pos, UNTYPED, typing->charStates, userStats);
 
   // deletion succeeded
-  return ACTION_SUCCEEDED;
+  return EVENT_SUCCEEDED;
 }
 
-ReturnAction handleInput(GameContext *ctx, InputEvent event) {
+ReturnEvent handleInput(GameContext *ctx, InputEvent event) {
   // wrong action
   if (event.type != NONE)
-    return ACTION_NOT_HANDLED;
+    return EVENT_NOT_HANDLED;
 
   Cursor *cursor = &ctx->cursor;
   TypingInfo *typing = &ctx->typing;
   UserStats *userStats = &ctx->userStats;
 
   if (!withinPage(cursor->pos, typing))
-    return ACTION_FAILED;
+    return EVENT_FAILED;
   cursor->prevPos = cursor->pos;
 
   // match chars
@@ -280,7 +282,7 @@ ReturnAction handleInput(GameContext *ctx, InputEvent event) {
   cursor->pos = skipNewlines(cursor->pos, 1, typing);
 
   // input succeeded
-  return ACTION_SUCCEEDED;
+  return EVENT_SUCCEEDED;
 }
 
 void endGame(bool cheated) {
