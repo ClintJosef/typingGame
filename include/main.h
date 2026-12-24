@@ -37,12 +37,7 @@
   })
 
 #define MAX_MODE_HANDLERS   3
-
-typedef enum : unsigned char {
-  INPUT = 0,
-  NAVIGATE,
-  MODE_COUNT,
-} Mode;
+#define STARTING_MODE       INPUT
 
 typedef enum : unsigned char {
   ACTION_SUCCEEDED = 0,

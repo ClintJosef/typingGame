@@ -61,7 +61,8 @@ bool startGame(GameContext *ctx) {
   // intial text (lock stdout from stopwatch before writing)
   flockfile(stdout);
   drawBox(&ctx->box);
-  updateDisplay(ctx->cursor.pos, &ctx->typing, &ctx->paging, &ctx->box);
+  updateDisplay(ctx->cursor.pos, ctx->mode, &ctx->typing, &ctx->paging,
+                &ctx->box);
   fflush(stdout);
   funlockfile(stdout);
 
@@ -82,7 +83,8 @@ bool startGame(GameContext *ctx) {
 
     // redraw
     flockfile(stdout);
-    updateDisplay(ctx->cursor.pos, &ctx->typing, &ctx->paging, &ctx->box);
+    updateDisplay(ctx->cursor.pos, ctx->mode, &ctx->typing, &ctx->paging,
+                  &ctx->box);
     fflush(stdout);
     funlockfile(stdout);
 
@@ -135,7 +137,7 @@ void createGameCtx(GameContext *ctx, const String *text,
   };
 
   // starting mode
-  ctx->mode = NAVIGATE;
+  ctx->mode = STARTING_MODE;
 }
 
 void destroyGameCtx(GameContext *ctx) {

@@ -4,7 +4,8 @@
 #include <math.h> // IWYU pragma: keep
 
 #define DIGITS(x)       (log10(x) + 1)
-#define COLOR_OF(state) STATE_COLORS[state]
+#define STR(x)          #x
+#define X_STR(x)        STR(x)
 
 // forward declared in typingUtils.h
 struct Box {
@@ -32,10 +33,11 @@ typedef struct {
 )
 
 extern const Color STATE_COLORS[STATE_COUNT];
+extern const char *const MODE_REPRS[MODE_COUNT];
 
 void drawBox(const Box *box);
 void clearBox(const Box *box);
-void updateDisplay(size_t userPos, const TypingInfo *typing,
+void updateDisplay(size_t userPos, Mode mode, const TypingInfo *typing,
                    const PagingInfo *paging, const Box *box);
 size_t renderInput(Cell *buf, size_t userPos,
                    const TypingInfo *typing, const Box *box);
@@ -43,6 +45,7 @@ void displayTypingStats(const TypingStats *tStats);
 void displayPageInfo(const TypingInfo *typing, const PagingInfo *paging);
 void displayInput(size_t bufSize, Cell *prevBuf, const Cell *buf,
                   const Box *box);
+void displayMode(Mode mode, const Box *box);
 void displayTime(const char *fmtTime);
 
 #endif
