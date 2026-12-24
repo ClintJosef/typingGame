@@ -135,7 +135,7 @@ void usage(bool invalid) {
   const char MSG[] =
     "Usage: %s [-p paragraphs] [-s sentences] [-S sentences] [-w words] [-W words] [-x seed] [-h]\n\n"
     "A typing game in the terminal.\n"
-    "Navigate the text via arrow keys (cursor) and '[' or ']' (pages).\n\n"
+    "Navigate the text via arrow keys (cursor) and CTRL+h/l (pages).\n\n"
     "Options:\n"
     "    -p <paragraphs>\tno. of paragraphs\t\t\t(default: %d)\n"
     "    -s <sentences>\tminimum no. of sentences per paragraph\t(default: %d)\n"

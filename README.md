@@ -24,14 +24,14 @@ build/typingGame
 ## Usage:
 Run with -h:
 ```
-> build/typingGame -h
-Usage: typingGame [-p paragraphs] [-s sentences] [-S sentences] [-w words] [-W words] [-x seed] [-h]
+> build/typinggame -h
+Usage: typinggame [-p paragraphs] [-s sentences] [-S sentences] [-w words] [-W words] [-x seed] [-h]
 
 A typing game in the terminal.
-Navigate the text via arrow keys (cursor) and '[' or ']' (pages).
+Navigate the text via arrow keys (cursor) and CTRL+h/l (pages).
 
 Options:
-    -p <paragraphs>	no. of paragraphs			(default: 6)
+    -p <paragraphs>	no. of paragraphs			(default: 2)
     -s <sentences>	minimum no. of sentences per paragraph	(default: 3)
     -S <sentences>	maximum no. of sentences per paragraph	(default: 5)
     -w <words>		minimum no. of words per sentence	(default: 4)
