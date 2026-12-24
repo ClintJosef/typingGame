@@ -89,7 +89,7 @@ void updateDisplay(size_t userPos, Mode mode, const TypingInfo *typing,
 
   // buffer text
   // renderSize is how many cells that actually need to be drawn
-  size_t renderSize = renderInput(curr, userPos, typing, box);
+  size_t renderSize = renderInput(curr, userPos, mode, typing, box);
 
   // show everything
   moveCursor(box->y, box->x + 1);
@@ -102,8 +102,10 @@ void updateDisplay(size_t userPos, Mode mode, const TypingInfo *typing,
 // buffer does not go past the box
 // assumes the buffer can hold every cell in the current page
 // returns the count of non-newline cells that werent ignored
-size_t renderInput(Cell *buf, size_t userPos,
+size_t renderInput(Cell *buf, size_t userPos, Mode mode,
                    const TypingInfo *typing, const Box *box) {
+  const char *cursorColor = (mode == INPUT) ? CURSOR_COLOR : BLOCK_COLOR;
+
   const char *text = typing->text;
   const char *userInput = typing->userInput;
   size_t pageOffset = typing->pageOffset;
@@ -141,7 +143,7 @@ size_t renderInput(Cell *buf, size_t userPos,
     bool covered = isblank(userInput[i]) && !isblank(text[i]);
 
     char c = !untyped && !covered ? userInput[i] : text[i];
-    Color color = atCursor ? CURSOR_COLOR : STATE_COLORS[state];
+    Color color = atCursor ? cursorColor : STATE_COLORS[state];
 
     // colorize char or the cursor
     buf[bufPos] = (Cell) {

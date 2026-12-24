@@ -6,13 +6,17 @@
 #include <unistd.h>
 
 #define RGB_FG(r, g, b) "\033[38;2;" #r ";" #g ";" #b "m"
+#define RGB_BG(r, g, b) "\033[48;2;" #r ";" #g ";" #b "m"
 
 #define RED             RGB_FG(255, 0, 0)
 #define GREEN           RGB_FG(0, 255, 0)
-#define ORANGE_FAINT    RGB_FG(128, 88, 0)
-#define ORANGE          RGB_FG(255, 160, 0)
-#define FAINT           ORANGE_FAINT
-#define TEXT_COLOR      ORANGE
+#define ORANGE_FAINT_FG RGB_FG(128, 88, 0)
+#define ORANGE_FG       RGB_FG(255, 160, 0)
+#define BLACK_FG        RGB_FG(0, 0, 0)
+#define ORANGE_BG       RGB_BG(255, 160, 0)
+#define FAINT           ORANGE_FAINT_FG
+#define TEXT_COLOR      ORANGE_FG
+#define BLOCK_COLOR     ORANGE_BG BLACK_FG
 #define CURSOR_COLOR    TEXT_COLOR BOLD UNDERLINE
 
 #define RESET           "\033[0m"

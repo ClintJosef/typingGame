@@ -39,7 +39,7 @@ void drawBox(const Box *box);
 void clearBox(const Box *box);
 void updateDisplay(size_t userPos, Mode mode, const TypingInfo *typing,
                    const PagingInfo *paging, const Box *box);
-size_t renderInput(Cell *buf, size_t userPos,
+size_t renderInput(Cell *buf, size_t userPos, Mode mode,
                    const TypingInfo *typing, const Box *box);
 void displayTypingStats(const TypingStats *tStats);
 void displayPageInfo(const TypingInfo *typing, const PagingInfo *paging);

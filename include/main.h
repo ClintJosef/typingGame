@@ -56,9 +56,9 @@ typedef struct {
   Mode mode;
 } GameContext;
 
-typedef ReturnAction (*ActionHandler)(GameContext *, InputEvent);
+typedef ReturnAction (*EventHandler)(GameContext *, InputEvent);
 
-extern const ActionHandler ACTION_HANDLERS[MODE_COUNT][MAX_MODE_HANDLERS];
+extern const EventHandler EVENT_HANDLERS[MODE_COUNT][MAX_MODE_HANDLERS];
 
 bool startGame(GameContext *ctx);
 void createGameCtx(GameContext *ctx, const String *text,

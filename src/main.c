@@ -14,7 +14,7 @@
 
 // woah
 // basically each input mode and their corresponding event handlers
-const ActionHandler ACTION_HANDLERS[MODE_COUNT][MAX_MODE_HANDLERS] = {
+const EventHandler EVENT_HANDLERS[MODE_COUNT][MAX_MODE_HANDLERS] = {
   [NAVIGATE] = {
     handleMovement,
     handlePageFlip,
@@ -159,7 +159,7 @@ void cycleModes(Mode *mode) {
 // go through each handler for the current mode
 // stopping either at the last handler or until the right handler was triggered
 void handleModeEvent(GameContext *ctx, InputEvent event) {
-  const ActionHandler *handler = ACTION_HANDLERS[ctx->mode];
+  const EventHandler *handler = EVENT_HANDLERS[ctx->mode];
   while (*handler) {
     ReturnAction ret = (*handler)(ctx, event);
     if (ret != ACTION_NOT_HANDLED)
