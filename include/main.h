@@ -19,12 +19,12 @@
 
 #define TEXT_OFFSET         4
 
-#define KEY_CURSOR_UP       UP_ARROW
-#define KEY_CURSOR_DOWN     DOWN_ARROW
-#define KEY_CURSOR_RIGHT    RIGHT_ARROW
-#define KEY_CURSOR_LEFT     LEFT_ARROW
-#define KEY_PREV_PAGE       CTRL_H
-#define KEY_NEXT_PAGE       CTRL_L
+#define KEY_CURSOR_LEFT     KEY_H
+#define KEY_CURSOR_DOWN     KEY_J
+#define KEY_CURSOR_UP       KEY_K
+#define KEY_CURSOR_RIGHT    KEY_L
+#define KEY_PREV_PAGE       KEY_MINUS
+#define KEY_NEXT_PAGE       KEY_EQUALS
 
 #define CURRENT_TIME        time(NULL)
 #define DEFAULT_TEXT_SIZE \
@@ -36,10 +36,15 @@
     .maxWordSntn = 6, \
   })
 
+#define MAX_MODE_HANDLERS   3
+#define STARTING_MODE       INPUT
+
 typedef enum : unsigned char {
-  INPUT,
-  NAVIGATE,
-} Mode;
+  ACTION_SUCCEEDED = 0,
+  ACTION_FAILED,
+  ACTION_INCORRECT_KEYBIND,
+  ACTION_NOT_HANDLED,
+} ReturnAction;
 
 typedef struct {
   TypingInfo typing;
@@ -51,16 +56,22 @@ typedef struct {
   Mode mode;
 } GameContext;
 
+typedef ReturnAction (*EventHandler)(GameContext *, InputEvent);
+
+extern const EventHandler EVENT_HANDLERS[MODE_COUNT][MAX_MODE_HANDLERS];
+
 bool startGame(GameContext *ctx);
 void createGameCtx(GameContext *ctx, const String *text,
                    const WinSize *winSize);
 void destroyGameCtx(GameContext *ctx);
-void handleMovement(char c, Cursor *cursor,
-                    const TypingInfo *typing, const PagingInfo *paging);
-void handlePageFlip(char c, GameContext *ctx);
-void handleDeletion(Cursor *cursor, TypingInfo *typing, UserStats *userStats);
-void handleInput(char c, Cursor *cursor,
-                 TypingInfo *typing, UserStats *userStats);
+void cycleModes(Mode *mode);
+void handleModeEvent(GameContext *ctx, InputEvent event);
+
+ReturnAction handleMovement(GameContext *ctx, InputEvent event);
+ReturnAction handlePageFlip(GameContext *ctx, InputEvent event);
+ReturnAction handleDeletion(GameContext *ctx, InputEvent event);
+ReturnAction handleInput(GameContext *ctx, InputEvent event);
+
 void endGame(bool cheated);
 
 #endif

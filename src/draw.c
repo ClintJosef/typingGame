@@ -13,6 +13,11 @@ const Color STATE_COLORS[STATE_COUNT] = {
   [INCORRECT] = RED,
   [CORRECT] = GREEN
 };
+// const pointer to const char arrays
+const char *const MODE_REPRS[MODE_COUNT] = {
+  [NAVIGATE] = "NAVIGATE",
+  [INPUT] = "INPUT",
+};
 
 // inclusive borders
 void drawBox(const Box *box) {
@@ -50,7 +55,7 @@ void clearBox(const Box *box) {
 }
 
 // display all text-related stuff
-void updateDisplay(size_t userPos, const TypingInfo *typing,
+void updateDisplay(size_t userPos, Mode mode, const TypingInfo *typing,
                    const PagingInfo *paging, const Box *box) {
   static Cell *prev = {};
   static Cell *curr = {};
@@ -84,20 +89,23 @@ void updateDisplay(size_t userPos, const TypingInfo *typing,
 
   // buffer text
   // renderSize is how many cells that actually need to be drawn
-  size_t renderSize = renderInput(curr, userPos, typing, box);
+  size_t renderSize = renderInput(curr, userPos, mode, typing, box);
 
   // show everything
   moveCursor(box->y, box->x + 1);
   displayPageInfo(typing, paging);
   displayInput(renderSize, prev, curr, box);
+  displayMode(mode, box);
 }
 
 // colorizes each character based on their typing state
 // buffer does not go past the box
 // assumes the buffer can hold every cell in the current page
 // returns the count of non-newline cells that werent ignored
-size_t renderInput(Cell *buf, size_t userPos,
+size_t renderInput(Cell *buf, size_t userPos, Mode mode,
                    const TypingInfo *typing, const Box *box) {
+  const char *cursorColor = (mode == INPUT) ? CURSOR_COLOR : BLOCK_COLOR;
+
   const char *text = typing->text;
   const char *userInput = typing->userInput;
   size_t pageOffset = typing->pageOffset;
@@ -128,12 +136,14 @@ size_t renderInput(Cell *buf, size_t userPos,
     }
 
     // actually displaying the text
+    CharState state = typing->charStates[i];
+
     bool atCursor = userPos == i;
     bool untyped = typing->charStates[i] == UNTYPED;
     bool covered = isblank(userInput[i]) && !isblank(text[i]);
 
     char c = !untyped && !covered ? userInput[i] : text[i];
-    Color color = atCursor ? CURSOR_COLOR : COLOR_OF(typing->charStates[i]);
+    Color color = atCursor ? cursorColor : STATE_COLORS[state];
 
     // colorize char or the cursor
     buf[bufPos] = (Cell) {
@@ -182,6 +192,23 @@ void displayPageInfo(const TypingInfo * typing, const PagingInfo * paging) {
   for (int i = 0; i < prevDigits - currDigits; i++)
     TEXTF("%s", "─");
   prevDigits = currDigits;
+}
+
+void displayMode(Mode mode, const Box *box) {
+  static int prevLen = 0;
+
+  // bottom of the box, one to the right
+  size_t bottomY = box->height + box->y;
+  moveCursor(bottomY, box->x + 1);
+
+  const char *modeStr = MODE_REPRS[mode];
+  TEXTF("┤%s├", modeStr);
+
+  // redraw lines to the right (again)
+  int currLen = strlen(modeStr);
+  for (int i = 0; i < prevLen - currLen; i++)
+    TEXTF("%s", "─");
+  prevLen = currLen;
 }
 
 void displayTypingStats(const TypingStats * tStats) {

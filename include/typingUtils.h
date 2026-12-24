@@ -15,6 +15,13 @@ typedef enum : unsigned char {
   STATE_COUNT,
 } CharState;
 
+// game's input mode
+typedef enum : unsigned char {
+  INPUT = 0,
+  NAVIGATE,
+  MODE_COUNT,
+} Mode;
+
 typedef struct {
   size_t correct;
   size_t typed;
