@@ -147,15 +147,14 @@ static void parseInputBuffer(ssize_t bytesRead, size_t queueSize,
   size_t n = bytesRead;
   while (i < n && i < queueSize) {
     InputEvent event = {};
-
     char c = buf[i];
 
-    if (c == 27)
+    if (c == KEY_ESCAPE)
       event.type = ESCAPE;
 
     // escape sequence (ESC + '[' + ...)
-    // this only catches the next character (which is enough for arrow keys)
-    if (i + 2 < n && c == 27 && buf[i + 1] == '[') {
+    // this only catches the next character (which is enough for stuff like arrow keys)
+    if (i + 2 < n && event.type == ESCAPE && buf[i + 1] == '[') {
       event.key = buf[i + 2];
       i += 3;
     }
@@ -167,8 +166,8 @@ static void parseInputBuffer(ssize_t bytesRead, size_t queueSize,
       i++;
     }
 
-    // only catch backspace key for now
-    else if (c == 127 || c == 8) {
+    // backspace
+    else if (c == KEY_BACKSPACE) {
       event.type = BACKSPACE;
       i++;
     }

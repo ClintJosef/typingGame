@@ -11,6 +11,8 @@
 #define KEY_L           108
 #define KEY_MINUS       45
 #define KEY_EQUALS      61
+#define KEY_BACKSPACE   127
+#define KEY_ESCAPE      27
 
 typedef enum : unsigned char {
   NONE = 0,

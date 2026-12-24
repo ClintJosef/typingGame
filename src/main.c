@@ -170,13 +170,12 @@ void handleModeEvent(GameContext *ctx, InputEvent event) {
   }
 }
 
-// assuming the escape code (ESC + '[') was caught beforehand
-// otherwise the normal keycodes (ABCD) would also trigger cursor movement
+// move cursor
 ReturnEvent handleMovement(GameContext *ctx, InputEvent event) {
-  bool up = event.key == KEY_CURSOR_UP;         // 'A' (65)
-  bool down = event.key == KEY_CURSOR_DOWN;     // 'B' (66)
-  bool right = event.key == KEY_CURSOR_RIGHT;   // 'C' (67)
-  bool left = event.key == KEY_CURSOR_LEFT;     // 'D' (68)
+  bool up = event.key == KEY_CURSOR_UP;
+  bool down = event.key == KEY_CURSOR_DOWN;
+  bool right = event.key == KEY_CURSOR_RIGHT;
+  bool left = event.key == KEY_CURSOR_LEFT;
   // wrong action
   if (!(up || down || right || left))
     return EVENT_NOT_HANDLED;
@@ -194,7 +193,7 @@ ReturnEvent handleMovement(GameContext *ctx, InputEvent event) {
 // only function that actually needs the whole context
 // saves the user's current page position, then moves to the next/prev page
 ReturnEvent handlePageFlip(GameContext *ctx, InputEvent event) {
-  // wrong keybind
+  // wrong action
   if (event.key != KEY_NEXT_PAGE && event.key != KEY_PREV_PAGE)
     return EVENT_NOT_HANDLED;
 
