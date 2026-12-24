@@ -12,6 +12,21 @@
 #include <stdlib.h>
 #include <string.h>
 
+// woah
+// basically each input mode and their corresponding event handlers
+const ActionHandler ACTION_HANDLERS[MODE_COUNT][MAX_MODE_HANDLERS] = {
+  [NAVIGATE] = {
+    handleMovement,
+    handlePageFlip,
+    NULL,
+  },
+  [INPUT] = {
+    handleDeletion,
+    handleInput,
+    NULL,
+  }
+};
+
 int main(int argc, char *argv[]) {
   String text;
   GameContext ctx;
@@ -58,21 +73,11 @@ bool startGame(GameContext *ctx) {
     // handle event
     switch (event.type) {
     case ESCAPE:
-      // cursor movement (arrow keys are an escape sequence)
-      handleMovement(event.key, &ctx->cursor, &ctx->typing, &ctx->paging);
-      break;
-    case CONTROL:
-      // page navigation
-      handlePageFlip(event.key, ctx);
-      break;
-    case BACKSPACE:
-      // delete text
-      handleDeletion(&ctx->cursor, &ctx->typing, &ctx->userStats);
+      if (event.key == 0)
+        cycleModes(&ctx->mode);
       break;
     default:
-      // text input
-      handleInput(event.key, &ctx->cursor, &ctx->typing, &ctx->userStats);
-      break;
+      handleModeEvent(ctx, event);
     }
 
     // redraw
@@ -128,6 +133,9 @@ void createGameCtx(GameContext *ctx, const String *text,
     .prevPos = 0,
     .savedCol = 0,
   };
+
+  // starting mode
+  ctx->mode = NAVIGATE;
 }
 
 void destroyGameCtx(GameContext *ctx) {
@@ -141,36 +149,57 @@ void destroyGameCtx(GameContext *ctx) {
   free(ctx->pagePositions);
 }
 
+// cycle between modes (currently input and navigate)
+void cycleModes(Mode *mode) {
+  *mode = ((*mode) + 1) % MODE_COUNT;
+}
+
+// go through each handler for the current mode
+// stopping either at the last handler or until the right handler was triggered
+void handleModeEvent(GameContext *ctx, InputEvent event) {
+  const ActionHandler *handler = ACTION_HANDLERS[ctx->mode];
+  while (*handler) {
+    ReturnAction ret = (*handler)(ctx, event);
+    if (ret != ACTION_NOT_HANDLED)
+      break;
+    handler++;
+  }
+}
+
 // assuming the escape code (ESC + '[') was caught beforehand
 // otherwise the normal keycodes (ABCD) would also trigger cursor movement
-void handleMovement(char c, Cursor *cursor,
-                    const TypingInfo *typing, const PagingInfo *paging) {
-  bool up = c == KEY_CURSOR_UP;         // 'A' (65)
-  bool down = c == KEY_CURSOR_DOWN;     // 'B' (66)
-  bool right = c == KEY_CURSOR_RIGHT;   // 'C' (67)
-  bool left = c == KEY_CURSOR_LEFT;     // 'D' (68)
+ReturnAction handleMovement(GameContext *ctx, InputEvent event) {
+  bool up = event.key == KEY_CURSOR_UP;         // 'A' (65)
+  bool down = event.key == KEY_CURSOR_DOWN;     // 'B' (66)
+  bool right = event.key == KEY_CURSOR_RIGHT;   // 'C' (67)
+  bool left = event.key == KEY_CURSOR_LEFT;     // 'D' (68)
+  // wrong action
   if (!(up || down || right || left))
-    return;
+    return ACTION_NOT_HANDLED;
 
   int dir = right || down ? 1 : -1;
   bool horizontal = left || right;
 
   MoveFunc moveFunc = horizontal ? moveX : moveY;
-  moveFunc(cursor, dir, typing, paging);
+  moveFunc(&ctx->cursor, dir, &ctx->typing, &ctx->paging);
+
+  // movement succeeded
+  return ACTION_SUCCEEDED;
 }
 
 // only function that actually needs the whole context
 // saves the user's current page position, then moves to the next/prev page
-void handlePageFlip(char c, GameContext *ctx) {
+ReturnAction handlePageFlip(GameContext *ctx, InputEvent event) {
+  // wrong keybind
+  if (event.key != KEY_NEXT_PAGE && event.key != KEY_PREV_PAGE)
+    return ACTION_NOT_HANDLED;
+
   const PagingInfo *paging = &ctx->paging;
   // only one page
   if (paging->maxPageIndex < 1)
-    return;
+    return ACTION_FAILED;
 
-  // wrong keybind
-  if (c != KEY_NEXT_PAGE && c != KEY_PREV_PAGE)
-    return;
-  int dir = c == KEY_NEXT_PAGE ? 1 : -1;
+  int dir = event.key == KEY_NEXT_PAGE ? 1 : -1;
 
   TypingInfo *typing = &ctx->typing;
   Cursor *cursor = &ctx->cursor;
@@ -192,33 +221,53 @@ void handlePageFlip(char c, GameContext *ctx) {
   flockfile(stdout);
   clearBox(&ctx->box);
   funlockfile(stdout);
+
+  // page flip succeeded
+  return ACTION_SUCCEEDED;
 }
 
-void handleDeletion(Cursor *cursor, TypingInfo *typing,
-                    UserStats *userStats) {
+ReturnAction handleDeletion(GameContext *ctx, InputEvent event) {
+  // wrong action
+  if (event.type != BACKSPACE)
+    return ACTION_NOT_HANDLED;
+
+  Cursor *cursor = &ctx->cursor;
+  TypingInfo *typing = &ctx->typing;
+  UserStats *userStats = &ctx->userStats;
+
   if (!withinPage(cursor->pos - 1, typing))
-    return;
+    return ACTION_FAILED;
   cursor->prevPos = cursor->pos;
 
   // move back while skipping trailing newlines
   cursor->pos = skipNewlines(cursor->pos - 1, -1, typing);
 
   updateCharStateAndStats(cursor->pos, UNTYPED, typing->charStates, userStats);
+
+  // deletion succeeded
+  return ACTION_SUCCEEDED;
 }
 
-void handleInput(char c, Cursor *cursor, TypingInfo *typing,
-                 UserStats *userStats) {
+ReturnAction handleInput(GameContext *ctx, InputEvent event) {
+  // wrong action
+  if (event.type != NONE)
+    return ACTION_NOT_HANDLED;
+
+  Cursor *cursor = &ctx->cursor;
+  TypingInfo *typing = &ctx->typing;
+  UserStats *userStats = &ctx->userStats;
+
   if (!withinPage(cursor->pos, typing))
-    return;
+    return ACTION_FAILED;
   cursor->prevPos = cursor->pos;
 
   // match chars
-  bool matching = c == typing->text[cursor->pos];
+  bool matching = event.key == typing->text[cursor->pos];
   CharState state = matching ? CORRECT : INCORRECT;
 
   // update user data
   updateCharStateAndStats(cursor->pos, state, typing->charStates, userStats);
-  typing->userInput[cursor->pos] = c;
+  typing->userInput[cursor->pos] = event.key;
 
   // advance cursor
   size_t pageOffset = typing->pageOffset;
@@ -227,6 +276,9 @@ void handleInput(char c, Cursor *cursor, TypingInfo *typing,
 
   // skip leading newlines
   cursor->pos = skipNewlines(cursor->pos, 1, typing);
+
+  // input succeeded
+  return ACTION_SUCCEEDED;
 }
 
 void endGame(bool cheated) {

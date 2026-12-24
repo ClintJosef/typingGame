@@ -5,18 +5,19 @@
 
 // relevant keycodes
 // see https://gist.github.com/fnky/458719343aabd01cfb17a3a4f7296797#list-of-keyboard-strings
-#define CTRL_H              8
-#define CTRL_L              12
-#define UP_ARROW            65
-#define DOWN_ARROW          66
-#define RIGHT_ARROW         67
-#define LEFT_ARROW          68
+#define KEY_H           104
+#define KEY_J           106
+#define KEY_K           107
+#define KEY_L           108
+#define KEY_MINUS       45
+#define KEY_EQUALS      61
 
 typedef enum : unsigned char {
   NONE = 0,
   ESCAPE,
   BACKSPACE,
   CONTROL,
+  ENTER,
 } EventType;
 
 typedef struct {
