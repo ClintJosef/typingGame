@@ -160,7 +160,6 @@ static int restoreTermState(void) {
 }
 
 // read termios and tcsetattr man pages on how this works
-
 static void disableCanonicalInput(void) {
   struct termios tc;
   if (tcgetattr(getTty(), &tc) == -1)

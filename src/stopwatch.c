@@ -9,6 +9,7 @@
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <time.h>
 #include <unistd.h>
 
@@ -55,7 +56,7 @@ void elapsedTs(struct timespec *ts) {
 }
 
 // call for stopwatch thread to kill itself
-void killStopWatch(void) {
+void killStopwatch(void) {
   // should only be called once
   if (stopped)
     return;
@@ -91,7 +92,10 @@ double tsToDouble(const struct timespec *ts) {
 
 // format seconds to a time string
 // returned string should be freed by the caller
-char *formatTime(double timeSeconds) {
+void formatAndDisplayTime(double timeSeconds) {
+  // initial size (tested with INT64_MAX seconds to be big enough)
+  static char fmtTime[128] = {};
+
   TimeUnit wholeSeconds = (TimeUnit) timeSeconds;
 
   // definitely unnecessary but i think its neat
@@ -103,9 +107,7 @@ char *formatTime(double timeSeconds) {
   TimeUnit seconds = SECONDS_60(wholeSeconds);
   TimeUnit decimal = 100 * (timeSeconds - wholeSeconds);
 
-  // initial size (tested with INT64_MAX seconds to be big enough)
-  size_t capac = 128;
-  char *fmtTime = callocOrFatal(capac, sizeof(char));
+  memset(fmtTime, 0, sizeof(fmtTime));
   size_t currSize = 0;
 
   currSize += years > 0 ? sprintf(fmtTime + currSize, "%02llu:", years) : 0;
@@ -118,7 +120,8 @@ char *formatTime(double timeSeconds) {
   currSize += sprintf(fmtTime + currSize, "%02llu.", seconds);
   currSize += sprintf(fmtTime + currSize, "%02llu", decimal);
 
-  return fmtTime;
+  // output formatted time
+  displayTime(fmtTime);
 }
 
 // actual thread
@@ -139,11 +142,10 @@ static void *stopwatchThread(void *arg) {
   startTs();
   ticks = 0;
 
-  // run until killStopWatch is called
+  // run until killStopwatch is called
   while (running) {
     elapsedTs(&elapsed);
     double elapsedTime = tsToDouble(&elapsed);
-    char *fmtTime = formatTime(elapsedTime);
 
     // recalculate
     if (ticks >= statsTicks) {
@@ -157,13 +159,12 @@ static void *stopwatchThread(void *arg) {
 
     // first lines should be the stats
     moveCursor(1, 1);
-    displayTime(fmtTime);
+    formatAndDisplayTime(elapsedTime);
     displayTypingStats(&tStats);
     fflush(stdout);
 
     // now allow other threads (main) to write to it
     funlockfile(stdout);
-    free(fmtTime);
 
     // next tick
     milisleep(tickMs);

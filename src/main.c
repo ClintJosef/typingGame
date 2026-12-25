@@ -7,7 +7,6 @@
 #include "stopwatch.h"
 #include "termUtils.h"
 #include "typingUtils.h"
-#include <ctype.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -33,7 +32,7 @@ int main(int argc, char *argv[]) {
   // cleanup
   free(text.str);
   destroyGameCtx(&ctx);
-  killStopWatch();
+  killStopwatch();
   killInputThread();
   endGame(cheated);
 }
@@ -123,11 +122,7 @@ void createGameCtx(GameContext *ctx, const String *text,
 
   ctx->pagePositions = callocOrFatal(ctx->paging.maxPageIndex + 1,
                                      sizeof(size_t));
-  ctx->cursor = (Cursor) {
-    .pos = 0,
-    .prevPos = 0,
-    .savedCol = 0,
-  };
+  ctx->cursor = (Cursor) {};
 }
 
 void destroyGameCtx(GameContext *ctx) {
@@ -222,7 +217,7 @@ void handleInput(char c, Cursor *cursor, TypingInfo *typing,
 
   // advance cursor
   size_t pageOffset = typing->pageOffset;
-  size_t pageEnd = pageOffset + typing->pageSize - 2;
+  size_t pageEnd = pageOffset + typing->pageSize;
   cursor->pos = wrap(cursor->pos + 1, pageOffset, pageEnd);
 
   // skip leading newlines

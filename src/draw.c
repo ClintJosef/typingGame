@@ -43,7 +43,7 @@ void drawBox(const Box *box) {
 void clearBox(const Box *box) {
   for (int i = 1; i < box->height - 1; i++) {
     moveCursor(box->y + i, box->x + 1);
-    TEXTF("%*s", box->width - 2, "");
+    printf("%*s", box->width - 2, "");
   }
 
   moveCursor(box->y + 1, box->x + 1);
@@ -52,6 +52,7 @@ void clearBox(const Box *box) {
 // display all text-related stuff
 void updateDisplay(size_t userPos, const TypingInfo *typing,
                    const PagingInfo *paging, const Box *box) {
+  // persistent cell buffers
   static Cell *prev = {};
   static Cell *curr = {};
   static size_t prevPage = 0;
@@ -83,13 +84,12 @@ void updateDisplay(size_t userPos, const TypingInfo *typing,
   }
 
   // buffer text
-  // renderSize is how many cells that actually need to be drawn
-  size_t renderSize = renderInput(curr, userPos, typing, box);
+  size_t cellCount = renderInput(curr, userPos, typing, box);
 
   // show everything
   moveCursor(box->y, box->x + 1);
   displayPageInfo(typing, paging);
-  displayInput(renderSize, prev, curr, box);
+  displayInput(cellCount, prev, curr, box);
 }
 
 // colorizes each character based on their typing state
@@ -127,13 +127,13 @@ size_t renderInput(Cell *buf, size_t userPos,
         continue;
     }
 
-    // actually displaying the text
+    // actually buffering the text
     bool atCursor = userPos == i;
     bool untyped = typing->charStates[i] == UNTYPED;
     bool covered = isblank(userInput[i]) && !isblank(text[i]);
 
     char c = !untyped && !covered ? userInput[i] : text[i];
-    Color color = atCursor ? CURSOR_COLOR : COLOR_OF(typing->charStates[i]);
+    Color color = atCursor ? CURSOR_COLOR : STATE_COLORS[typing->charStates[i]];
 
     // colorize char or the cursor
     buf[bufPos] = (Cell) {
@@ -172,22 +172,33 @@ void displayInput(size_t bufSize, Cell *prevBuf, const Cell *buf,
 }
 
 void displayPageInfo(const TypingInfo * typing, const PagingInfo * paging) {
-  static int prevDigits = 1;
+  static int prevLen = 0;
 
-  size_t currPage = typing->currPage + 1;
-  TEXTF("┤Page %zu of %zu├", currPage, paging->maxPageIndex + 1);
+  size_t page = typing->currPage + 1;
+  size_t maxPage = paging->maxPageIndex + 1;
+
+  // %n stores in len how many characters were outputted
+  int len;
+  TEXTF("┤Page %zu of %zu├%n", page, maxPage, &len);
 
   // redraw the lines to the right since the box borders arent redrawn
-  int currDigits = DIGITS(currPage);
-  for (int i = 0; i < prevDigits - currDigits; i++)
+  for (int i = 0; i < prevLen - len; i++)
     TEXTF("%s", "─");
-  prevDigits = currDigits;
+  prevLen = len;
 }
 
-void displayTypingStats(const TypingStats * tStats) {
-  eraseLine();
-  TEXTF("Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%",
-        tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
+void displayTypingStats(const TypingStats *tStats) {
+  static int prevLen = 0;
+
+  // %n stores in len how many characters were outputted
+  int len;
+  TEXTF("Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%%n",
+        tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress, &len);
+
+  // clear what was left from the last call
+  if (prevLen > len)
+    printf("%*s", prevLen - len, "");
+  prevLen = len;
 }
 
 void displayTime(const char *fmtTime) {

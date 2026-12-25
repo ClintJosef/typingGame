@@ -36,7 +36,5 @@ void showCursor(void);
 void saveScreen(void);
 void restoreScreen(void);
 void eraseScreen(void);
-void eraseLine(void);
-void resetModes(void);
 
 #endif

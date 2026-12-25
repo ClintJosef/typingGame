@@ -20,16 +20,8 @@ void ansiPrint(int modes, ...) {
   va_end(args);
 }
 
-void moveCursor(size_t cursorPos, size_t col) {
-  printf("\033[%zu;%zuf", cursorPos, col);
-}
-
-void resetModes(void) {
-  ansiPrint(1, RESET);
-}
-
-void eraseLine(void) {
-  ansiPrint(1, ERASE_LINE);
+void moveCursor(size_t line, size_t col) {
+  printf("\033[%zu;%zuf", line, col);
 }
 
 // these can just write to stdout directly, regardless of cursor position

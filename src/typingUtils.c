@@ -243,13 +243,6 @@ size_t findLine(size_t pos, const PagingInfo *paging) {
   return left - 1;
 }
 
-// find column in line
-size_t getLineColumn(size_t pos, const PagingInfo *paging) {
-  size_t line = findLine(pos, paging);
-
-  return pos - paging->lineOffsets[line];
-}
-
 size_t getLineLength(size_t line, size_t textLen, const PagingInfo *paging) {
   size_t start = paging->lineOffsets[line];
   size_t lastLine = paging->maxLineIndex;
@@ -296,8 +289,10 @@ void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
   double progress = 100.0 * userStats->correct / userStats->required;
   tStats->progress = userStats->correct < userStats->required ? progress : 100;
   // no need to calculate the wpm
-  if (tStats->progress >= 100)
+  if (tStats->progress >= 100) {
+    checkCheating(tStats->wpm);
     return;
+  }
 
   // for delta wpm
   double dt = elapsedTime - prevTime;

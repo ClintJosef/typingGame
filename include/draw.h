@@ -3,9 +3,6 @@
 
 #include <math.h> // IWYU pragma: keep
 
-#define DIGITS(x)       (log10(x) + 1)
-#define COLOR_OF(state) STATE_COLORS[state]
-
 // forward declared in typingUtils.h
 struct Box {
   int x;

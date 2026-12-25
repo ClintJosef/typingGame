@@ -193,7 +193,7 @@ static void *inputThread(void *args) {
   free(inputArgs);
 
   // raw inputted bytes to parse
-  char *buf = mallocOrFatal(bufSize);
+  char buf[bufSize];
 
   // run until killInputThread is called
   while (running) {
@@ -201,9 +201,6 @@ static void *inputThread(void *args) {
     ssize_t n = readAndClearBuffer(bufSize, buf, timeout);
     parseInputBuffer(n, bufSize, buf);
   }
-
-  // cleanup
-  free(buf);
 
   return NULL;
 }

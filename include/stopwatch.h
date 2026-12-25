@@ -29,10 +29,10 @@ typedef struct {
 void milisleep(int ms);
 void startTs(void);
 void elapsedTs(struct timespec *ts);
-void killStopWatch(void);
+void killStopwatch(void);
 void updateStats(const UserStats *userStats);
 void startStopwatch(unsigned sleepMs, unsigned statsTicks);
-char *formatTime(double timeSeconds);
+void formatAndDisplayTime(double timeSeconds);
 double tsToDouble(const struct timespec * ts);
 
 #endif

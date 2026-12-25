@@ -73,7 +73,6 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box);
 void getPage(TypingInfo *typing, const PagingInfo *paging);
 size_t getPageSize(const TypingInfo *typing, const PagingInfo *paging);
 size_t findLine(size_t pos, const PagingInfo *paging);
-size_t getLineColumn(size_t pos, const PagingInfo *paging);
 size_t getLineLength(size_t line, size_t textLen, const PagingInfo *paging);
 bool withinPage(size_t pos, const TypingInfo *typing);
 
