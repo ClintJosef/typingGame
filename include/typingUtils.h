@@ -19,6 +19,8 @@ typedef struct {
   size_t correct;
   size_t typed;
   size_t required;
+
+  size_t rawTyped;
 } UserStats;
 
 typedef struct {

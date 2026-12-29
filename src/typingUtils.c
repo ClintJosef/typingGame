@@ -16,8 +16,8 @@ static _Atomic(bool) cheating = false;
 // how each typing state should modify the stats
 static constexpr UserStats STATE_CONTRIBUTIONS[STATE_COUNT] = {
   [UNTYPED] = { .typed = 0, .correct = 0 },
-  [CORRECT] = { .typed = 1, .correct = 1 },
-  [INCORRECT] = { .typed = 1, .correct = 0 },
+  [CORRECT] = { .typed = 1, .correct = 1, .rawTyped = 1 },
+  [INCORRECT] = { .typed = 1, .correct = 0, .rawTyped = 1 },
 };
 
 void setCheatThreshold(int threshold) {
@@ -274,6 +274,9 @@ void updateCharStateAndStats(size_t pos, CharState state, CharState *states,
   userStats->typed += new.typed;
   userStats->correct += new.correct;
 
+  // dont subtract from this stat
+  userStats->rawTyped += new.rawTyped;
+
   states[pos] = state;
 }
 
@@ -289,20 +292,19 @@ void calculateTypingStats(TypingStats *tStats, const UserStats *userStats,
   double progress = 100.0 * userStats->correct / userStats->required;
   tStats->progress = userStats->correct < userStats->required ? progress : 100;
   // no need to calculate the wpm
-  if (tStats->progress >= 100) {
-    checkCheating(tStats->wpm);
-    return;
-  }
+  if (tStats->progress >= 100)
+    goto check;
 
   // for delta wpm
   double dt = elapsedTime - prevTime;
-  double dTyped = userStats->typed - prevTyped;
+  double dTyped = userStats->rawTyped - prevTyped;
   prevTime = elapsedTime;
-  prevTyped = userStats->typed;
+  prevTyped = userStats->rawTyped;
 
   // arbitrary 5-letter words per minute
   tStats->wpm = (double)dTyped / 5 / dt * 60;
-  tStats->avgWpm = (double)userStats->typed / 5 / elapsedTime * 60;
+  tStats->avgWpm = (double)userStats->rawTyped / 5 / elapsedTime * 60;
 
+check:
   checkCheating(tStats->wpm);
 }
