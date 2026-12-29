@@ -95,14 +95,6 @@ void restoreTerm(void) {
   ttyFd = -1;
 }
 
-// reads a char independent of the input buffer
-char getRawChar(void) {
-  char c;
-  read(getTty(), &c, 1);
-
-  return c;
-}
-
 // reads the amount of bytes from /dev/tty (until a given timeout)
 // when needed, clears the input buffer
 // returns the amount of bytes read
