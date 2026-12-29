@@ -11,7 +11,7 @@
 #define SECONDS_PER_YEAR    (SECONDS_PER_MONTH * 12)
 
 // conversion up to the next unit in time
-// ex. HOURS_24(3660) = 1 --> MINUTES_60(3660) = 1
+// ex. HOURS_24(3900) = 1, but MINUTES_60(3900) = 5
 #define YEARS(sec)          ((sec) / SECONDS_PER_YEAR)
 #define MONTHS_12(sec)      ((sec) % SECONDS_PER_YEAR / SECONDS_PER_MONTH)
 #define DAYS_30(sec)        ((sec) % SECONDS_PER_MONTH / SECONDS_PER_DAY)
@@ -32,7 +32,7 @@ void elapsedTs(struct timespec *ts);
 void killStopwatch(void);
 void updateStats(const UserStats *userStats);
 void startStopwatch(unsigned sleepMs, unsigned statsTicks);
-void formatAndDisplayTime(double timeSeconds);
+const char *formatTime(double timeSeconds);
 double tsToDouble(const struct timespec * ts);
 
 #endif

@@ -12,9 +12,7 @@
 static pthread_mutex_t inputMutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t inputCond = PTHREAD_COND_INITIALIZER;
 
-static pthread_t threadId;
 static _Atomic(bool) running = false;
-static _Atomic(bool) stopped = false;
 
 // global event queue
 static EventQueue queue;
@@ -32,7 +30,6 @@ static void *inputThread(void *args);
 // queue size must be greater than 0 (duh)
 void startInputThread(size_t queueSize, int timeout) {
   running = true;
-  stopped = false;
 
   // create event queue for the thread to use
   createEventQueue(queueSize);
@@ -41,30 +38,33 @@ void startInputThread(size_t queueSize, int timeout) {
   inputArgs->timeout = timeout;
   inputArgs->bufSize = queueSize;
 
+  // start thread
+  pthread_t threadId;
   if (pthread_create(&threadId, NULL, inputThread, inputArgs) != 0)
+    FATAL();
+
+  // thread cleans itself up when its done
+  if (pthread_detach(threadId) != 0)
     FATAL();
 }
 
+// call for input thread to kill itself
 void killInputThread(void) {
-  // should only be stopped once
-  if (stopped)
+  if (!running)
     return;
   running = false;
-  stopped = true;
 
-  // make sure no other threads are waiting
+  // unblock any waiting threads
   pthread_mutex_lock(&inputMutex);
   pthread_cond_broadcast(&inputCond);
   pthread_mutex_unlock(&inputMutex);
-
-  if (pthread_join(threadId, NULL) != 0)
-    FATAL();
 
   // cleanup
   destroyEventQueue();
 }
 
 // blocks until an event was received
+// returns 0 on success, -1 if the input thread stopped/was never run
 int nextInputEvent(InputEvent *event) {
   pthread_mutex_lock(&inputMutex);
   ensureQueueInitialized();
@@ -73,8 +73,8 @@ int nextInputEvent(InputEvent *event) {
   while (queue.len == 0 && running)
     pthread_cond_wait(&inputCond, &inputMutex);
 
-  // queue empty
-  if (queue.len == 0) {
+  // no thread running/thread stopped
+  if (!running) {
     pthread_mutex_unlock(&inputMutex);
     return -1;
   }

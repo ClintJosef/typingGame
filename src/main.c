@@ -33,8 +33,8 @@ int main(int argc, char *argv[]) {
   free(text.str);
   destroyGameCtx(&ctx);
   killStopwatch();
-  killInputThread();
   endGame(cheated);
+  killInputThread();
 }
 
 // main loop
@@ -234,6 +234,13 @@ void endGame(bool cheated) {
   printf("%s (press esc to exit)", MSG);
   fflush(stdout);
 
-  // esc key
-  while (getRawChar() != 27);
+  // block until user presses esc
+  while (1) {
+    InputEvent event;
+    nextInputEvent(&event);
+
+    // only esc
+    if (event.type == ESCAPE && event.key == 0)
+      return;
+  }
 }

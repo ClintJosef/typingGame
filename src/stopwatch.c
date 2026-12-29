@@ -13,8 +13,6 @@
 #include <time.h>
 #include <unistd.h>
 
-static pthread_t swThread;
-
 // timespec just stores a number of seconds and nanoseconds
 static struct timespec start;
 
@@ -22,7 +20,6 @@ static struct timespec start;
 // at the cost of some extra overhead
 // structs should be accessed via atomic_load
 static _Atomic(bool) running;
-static _Atomic(bool) stopped;
 static _Atomic(UserStats) stats;
 
 static void *stopwatchThread(void *arg);
@@ -57,26 +54,27 @@ void elapsedTs(struct timespec *ts) {
 
 // call for stopwatch thread to kill itself
 void killStopwatch(void) {
-  // should only be called once
-  if (stopped)
+  if (!running)
     return;
 
   running = false;
-  if (pthread_join(swThread, NULL) != 0)
-    FATAL();
-  stopped = true;
 }
 
 // start the stopwatch in a separate thread
 void startStopwatch(unsigned tickMs, unsigned statsTicks) {
   running = true;
-  stopped = false;
 
   SWThreadArgs *swArgs = mallocOrFatal(sizeof(SWThreadArgs));
   swArgs->tickMs = tickMs;
   swArgs->statsTicks = statsTicks;
 
-  if (pthread_create(&swThread, NULL, stopwatchThread, swArgs) != 0)
+  // start thread
+  pthread_t threadId;
+  if (pthread_create(&threadId, NULL, stopwatchThread, swArgs) != 0)
+    FATAL();
+
+  // thread cleans itself up automatically when its done
+  if (pthread_detach(threadId) != 0)
     FATAL();
 }
 
@@ -91,10 +89,9 @@ double tsToDouble(const struct timespec *ts) {
 }
 
 // format seconds to a time string
-// returned string should be freed by the caller
-void formatAndDisplayTime(double timeSeconds) {
+const char *formatTime(double timeSeconds) {
   // initial size (tested with INT64_MAX seconds to be big enough)
-  static char fmtTime[128] = {};
+  static char fmtTime[128];
 
   TimeUnit wholeSeconds = (TimeUnit) timeSeconds;
 
@@ -120,8 +117,7 @@ void formatAndDisplayTime(double timeSeconds) {
   currSize += sprintf(fmtTime + currSize, "%02llu.", seconds);
   currSize += sprintf(fmtTime + currSize, "%02llu", decimal);
 
-  // output formatted time
-  displayTime(fmtTime);
+  return fmtTime;
 }
 
 // actual thread
@@ -134,6 +130,8 @@ static void *stopwatchThread(void *arg) {
   TimeUnit tickMs;
   TimeUnit ticks, statsTicks;
 
+  const char *timeStr;
+
   statsTicks = swArgs->statsTicks;
   tickMs = swArgs->tickMs;
   free(swArgs);
@@ -141,11 +139,15 @@ static void *stopwatchThread(void *arg) {
   // start the stopwatch
   startTs();
   ticks = 0;
+  timeStr = formatTime(0);
 
   // run until killStopwatch is called
   while (running) {
     elapsedTs(&elapsed);
     double elapsedTime = tsToDouble(&elapsed);
+
+    // timeStr already points to the static array
+    formatTime(elapsedTime);
 
     // recalculate
     if (ticks >= statsTicks) {
@@ -159,7 +161,7 @@ static void *stopwatchThread(void *arg) {
 
     // first lines should be the stats
     moveCursor(1, 1);
-    formatAndDisplayTime(elapsedTime);
+    displayTime(timeStr);
     displayTypingStats(&tStats);
     fflush(stdout);
 
