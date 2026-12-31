@@ -43,7 +43,7 @@ void startInputThread(size_t queueSize, int timeout) {
   if (pthread_create(&threadId, NULL, inputThread, inputArgs) != 0)
     FATAL();
 
-  // thread cleans itself up when its done
+  // set automatic thread cleanup
   if (pthread_detach(threadId) != 0)
     FATAL();
 }
@@ -103,8 +103,8 @@ static void pushInputEvent(InputEvent event) {
   queue.tail = (queue.tail + 1) % queue.capac;
   queue.len++;
 
-  // unblock thread calling nextInputEvent
-  pthread_cond_signal(&inputCond);
+  // unblock all threads calling nextInputEvent
+  pthread_cond_broadcast(&inputCond);
   pthread_mutex_unlock(&inputMutex);
 }
 
@@ -150,14 +150,17 @@ static void parseInputBuffer(ssize_t bytesRead, size_t queueSize,
 
     char c = buf[i];
 
-    if (c == 27)
+    // ESC
+    if (c == 27) {
       event.type = ESCAPE;
+      i++;
 
-    // escape sequence (ESC + '[' + ...)
-    // this only catches the next character (which is enough for arrow keys)
-    if (i + 2 < n && c == 27 && buf[i + 1] == '[') {
-      event.key = buf[i + 2];
-      i += 3;
+      // CSI escape sequence (ESC + '[' + ...)
+      // this only catches the next character (enough for arrow keys)
+      if (i + 1 < n && buf[i] == '[') {
+        event.key = buf[i + 1];
+        i += 2;
+      }
     }
 
     // CTRL + ...
@@ -167,7 +170,7 @@ static void parseInputBuffer(ssize_t bytesRead, size_t queueSize,
       i++;
     }
 
-    // only catch backspace key for now
+    // BACKSPACE
     else if (c == 127 || c == 8) {
       event.type = BACKSPACE;
       i++;
@@ -192,7 +195,7 @@ static void *inputThread(void *args) {
   size_t bufSize = inputArgs->bufSize;
   free(inputArgs);
 
-  // raw inputted bytes to parse
+  // raw inputted bytes to be read from the user
   char buf[bufSize];
 
   // run until killInputThread is called

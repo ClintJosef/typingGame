@@ -31,6 +31,7 @@ void startTs(void);
 void elapsedTs(struct timespec *ts);
 void killStopwatch(void);
 void updateStats(const UserStats *userStats);
+void waitOnStopwatch(void);
 void startStopwatch(unsigned sleepMs, unsigned statsTicks);
 const char *formatTime(double timeSeconds);
 double tsToDouble(const struct timespec * ts);

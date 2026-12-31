@@ -13,13 +13,18 @@
 #include <time.h>
 #include <unistd.h>
 
-// timespec just stores a number of seconds and nanoseconds
+// timestamp for the start of the stopwatch
 static struct timespec start;
+
+// for waitOnStopwatch
+static pthread_mutex_t statsMutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t statsCond = PTHREAD_COND_INITIALIZER;
 
 // atomic basically means these are thread-safe (but not lock-free)
 // at the cost of some extra overhead
 // structs should be accessed via atomic_load
 static _Atomic(bool) running;
+static _Atomic(size_t) timesRecalced;
 static _Atomic(UserStats) stats;
 
 static void *stopwatchThread(void *arg);
@@ -73,7 +78,7 @@ void startStopwatch(unsigned tickMs, unsigned statsTicks) {
   if (pthread_create(&threadId, NULL, stopwatchThread, swArgs) != 0)
     FATAL();
 
-  // thread cleans itself up automatically when its done
+  // set automatic thread cleanup
   if (pthread_detach(threadId) != 0)
     FATAL();
 }
@@ -83,6 +88,19 @@ void updateStats(const UserStats *userStats) {
   stats = *userStats;
 }
 
+// blocks until the next stats recalculation tick
+// does nothing if there is no stopwatch thread running
+void waitOnStopwatch(void) {
+  pthread_mutex_lock(&statsMutex);
+
+  // block
+  size_t currCount = timesRecalced;
+  while (timesRecalced == currCount && running)
+    pthread_cond_wait(&statsCond, &statsMutex);
+
+  pthread_mutex_unlock(&statsMutex);
+}
+
 // convert timespec to seconds
 double tsToDouble(const struct timespec *ts) {
   return (double)ts->tv_sec + (double)ts->tv_nsec / 1e9;
@@ -90,7 +108,7 @@ double tsToDouble(const struct timespec *ts) {
 
 // format seconds to a time string
 const char *formatTime(double timeSeconds) {
-  // initial size (tested with INT64_MAX seconds to be big enough)
+  // initial size (tested with UINT64_MAX seconds to be big enough)
   static char fmtTime[128];
 
   TimeUnit wholeSeconds = (TimeUnit) timeSeconds;
@@ -139,6 +157,7 @@ static void *stopwatchThread(void *arg) {
   // start the stopwatch
   startTs();
   ticks = 0;
+  timesRecalced = 0;
   timeStr = formatTime(0);
 
   // run until killStopwatch is called
@@ -154,6 +173,12 @@ static void *stopwatchThread(void *arg) {
       ticks = 0;
       userStats = atomic_load(&stats);
       calculateTypingStats(&tStats, &userStats, elapsedTime);
+
+      // unblock all threads calling waitOnStopwatch
+      pthread_mutex_lock(&statsMutex);
+      timesRecalced++;
+      pthread_cond_broadcast(&statsCond);
+      pthread_mutex_unlock(&statsMutex);
     }
 
     // make sure stdout is safe to write to for this (stopwatch) thread

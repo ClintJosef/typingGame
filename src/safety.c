@@ -1,4 +1,5 @@
 #include "safety.h"
+#include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -27,7 +28,11 @@ void *reallocOrFatal(void *ptr, size_t size) {
   return temp;
 }
 
-void fatal(const char *funcName) {
-  perror(funcName);
+// outputs a message (plus any error), then terminates the program
+void fatal(const char *msg) {
+  if (errno <= 0 || errno > 107)
+    fprintf(stderr, "%s\n", msg);
+  else
+    perror(msg);
   exit(EXIT_FAILURE);
 }

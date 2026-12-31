@@ -27,19 +27,13 @@
 #define KEY_NEXT_PAGE       CTRL_L
 
 #define CURRENT_TIME        time(NULL)
-#define DEFAULT_TEXT_SIZE \
-  ((TextSize) { \
-    .paragraphs = 2, \
-    .minSntn = 3, \
-    .maxSntn = 5, \
-    .minWordSntn = 4, \
-    .maxWordSntn = 6, \
-  })
-
-typedef enum : unsigned char {
-  INPUT,
-  NAVIGATE,
-} Mode;
+constexpr TextSize DEFAULT_TEXT_SIZE = {
+  .paragraphs = 2,
+  .minSntn = 3,
+  .maxSntn = 5,
+  .minWordSntn = 4,
+  .maxWordSntn = 6,
+};
 
 typedef struct {
   TypingInfo typing;
@@ -48,7 +42,6 @@ typedef struct {
   Box box;
   Cursor cursor;
   size_t *pagePositions;
-  Mode mode;
 } GameContext;
 
 bool startGame(GameContext *ctx);

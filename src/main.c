@@ -24,7 +24,7 @@ int main(int argc, char *argv[]) {
   createGameCtx(&ctx, &text, getWinSize());
   initTerm();
 
-  // game itself
+  // game itself (and threads)
   startStopwatch(TICK_MS, STATS_TICKS);
   startInputThread(MAX_BUF_SIZE, INPUT_TIMEOUT_MS);
   bool cheated = startGame(&ctx);
@@ -32,6 +32,9 @@ int main(int argc, char *argv[]) {
   // cleanup
   free(text.str);
   destroyGameCtx(&ctx);
+
+  // wait on- and stop threads
+  waitOnStopwatch();
   killStopwatch();
   endGame(cheated);
   killInputThread();
@@ -82,9 +85,6 @@ bool startGame(GameContext *ctx) {
 
     updateStats(&ctx->userStats);
   }
-
-  // let the stopwatch thread do one more stats calculation
-  milisleep(TICK_MS * STATS_TICKS);
 
   return hasCheated();
 }

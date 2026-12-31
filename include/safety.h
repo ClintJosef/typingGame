@@ -10,6 +10,6 @@
 void *mallocOrFatal(size_t size);
 void *callocOrFatal(size_t count, size_t size);
 void *reallocOrFatal(void *ptr, size_t size);
-void fatal(const char *funcName);
+void fatal(const char *msg);
 
 #endif
