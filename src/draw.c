@@ -177,9 +177,7 @@ void displayPageInfo(const TypingInfo * typing, const PagingInfo * paging) {
   size_t page = typing->currPage + 1;
   size_t maxPage = paging->maxPageIndex + 1;
 
-  // %n stores in len how many characters were outputted
-  int len;
-  TEXTF("┤Page %zu of %zu├%n", page, maxPage, &len);
+  int len = TEXTF("┤Page %zu of %zu├", page, maxPage);
 
   // redraw the lines to the right since the box borders arent redrawn
   for (int i = 0; i < prevLen - len; i++)
@@ -190,10 +188,8 @@ void displayPageInfo(const TypingInfo * typing, const PagingInfo * paging) {
 void displayTypingStats(const TypingStats *tStats) {
   static int prevLen = 0;
 
-  // %n stores in len how many characters were outputted
-  int len;
-  TEXTF("Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%%n",
-        tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress, &len);
+  int len = TEXTF("Wpm: %.0lf, Avg Wpm: %.0lf, Accuracy: %.0lf%%, Progress: %.0lf%%",
+                  tStats->wpm, tStats->avgWpm, tStats->accuracy, tStats->progress);
 
   // clear what was left from the last call
   if (prevLen > len)
