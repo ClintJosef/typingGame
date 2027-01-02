@@ -13,19 +13,17 @@
 #include <time.h>
 #include <unistd.h>
 
-// timestamp for the start of the stopwatch
-static struct timespec start;
-
 // for waitOnStopwatch
 static pthread_mutex_t statsMutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t statsCond = PTHREAD_COND_INITIALIZER;
 
-// atomic basically means these are thread-safe (but not lock-free)
-// at the cost of some extra overhead
-// structs should be accessed via atomic_load
-static _Atomic(bool) running;
-static _Atomic(size_t) timesRecalced;
-static _Atomic(UserStats) stats;
+// shared between threads (should be protected by the mutex)
+static size_t timesRecalced;
+static UserStats stats;
+
+// atomic_bool is just a fancy bool that guarantees no data races without
+// the need of a mutex (read on 'atomic operations')
+static atomic_bool running;
 
 static void *stopwatchThread(void *arg);
 
@@ -38,23 +36,11 @@ void milisleep(int ms) {
     FATAL();
 }
 
-// set a timestamp
-void startTs(void) {
-  // basically just a higher resolution time()
-  // also ignores changes to the system clock
-  clock_gettime(CLOCK_MONOTONIC, &start);
-}
+double getTimeSecs(void) {
+  struct timespec ts;
+  clock_gettime(CLOCK_MONOTONIC, &ts);
 
-// wall clock time since startTs() was called
-void elapsedTs(struct timespec *ts) {
-  clock_gettime(CLOCK_MONOTONIC, ts);
-
-  ts->tv_sec -= start.tv_sec;
-  ts->tv_nsec -= start.tv_nsec;
-  if (ts->tv_nsec < 0) {
-    ts->tv_sec--;
-    ts->tv_nsec += 1e9;
-  }
+  return tsToDouble(&ts);
 }
 
 // call for stopwatch thread to kill itself
@@ -63,10 +49,18 @@ void killStopwatch(void) {
     return;
 
   running = false;
+
+  // unblock any waiting threads
+  pthread_mutex_lock(&statsMutex);
+  pthread_cond_broadcast(&statsCond);
+  pthread_mutex_unlock(&statsMutex);
 }
 
 // start the stopwatch in a separate thread
+// only one stopwatch
 void startStopwatch(unsigned tickMs, unsigned statsTicks) {
+  if (running)
+    return;
   running = true;
 
   SWThreadArgs *swArgs = mallocOrFatal(sizeof(SWThreadArgs));
@@ -85,7 +79,9 @@ void startStopwatch(unsigned tickMs, unsigned statsTicks) {
 
 // update stats from other threads
 void updateStats(const UserStats *userStats) {
+  pthread_mutex_lock(&statsMutex);
   stats = *userStats;
+  pthread_mutex_unlock(&statsMutex);
 }
 
 // blocks until the next stats recalculation tick
@@ -141,12 +137,11 @@ const char *formatTime(double timeSeconds) {
 // actual thread
 static void *stopwatchThread(void *arg) {
   SWThreadArgs *swArgs = arg;
-  UserStats userStats;
   TypingStats tStats;
 
-  struct timespec elapsed;
   TimeUnit tickMs;
   TimeUnit ticks, statsTicks;
+  double start, elapsed;
 
   const char *timeStr;
 
@@ -155,29 +150,33 @@ static void *stopwatchThread(void *arg) {
   free(swArgs);
 
   // start the stopwatch
-  startTs();
   ticks = 0;
-  timesRecalced = 0;
+  start = getTimeSecs();
   timeStr = formatTime(0);
+
+  // has to be protected by a mutex
+  pthread_mutex_lock(&statsMutex);
+  timesRecalced = 0;
+  pthread_mutex_unlock(&statsMutex);
 
   // run until killStopwatch is called
   while (running) {
-    elapsedTs(&elapsed);
-    double elapsedTime = tsToDouble(&elapsed);
+    elapsed = getTimeSecs() - start;
 
     // timeStr already points to the static array
-    formatTime(elapsedTime);
+    formatTime(elapsed);
 
     // recalculate
     if (ticks >= statsTicks) {
+      pthread_mutex_lock(&statsMutex);
+
       ticks = 0;
-      userStats = atomic_load(&stats);
-      calculateTypingStats(&tStats, &userStats, elapsedTime);
+      calculateTypingStats(&tStats, &stats, elapsed);
 
       // unblock all threads calling waitOnStopwatch
-      pthread_mutex_lock(&statsMutex);
       timesRecalced++;
       pthread_cond_broadcast(&statsCond);
+
       pthread_mutex_unlock(&statsMutex);
     }
 

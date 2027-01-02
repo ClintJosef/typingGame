@@ -27,8 +27,7 @@ typedef struct {
 } SWThreadArgs;
 
 void milisleep(int ms);
-void startTs(void);
-void elapsedTs(struct timespec *ts);
+double getTimeSecs(void);
 void killStopwatch(void);
 void updateStats(const UserStats *userStats);
 void waitOnStopwatch(void);
