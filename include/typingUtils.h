@@ -71,6 +71,7 @@ void moveY(Cursor *cursor, int dir,
 size_t skipNewlines(size_t userPos, int dir, const TypingInfo *typing);
 long long wrap(long long a, long long min, long long max);
 
+size_t wordEndWrapped(const char *ptr, size_t maxWidth, size_t col);
 size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box);
 void getPage(TypingInfo *typing, const PagingInfo *paging);
 size_t getPageSize(const TypingInfo *typing, const PagingInfo *paging);

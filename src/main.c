@@ -33,7 +33,7 @@ int main(int argc, char *argv[]) {
   free(text.str);
   destroyGameCtx(&ctx);
 
-  // wait on- and stop threads
+  // stop threads
   waitOnStopwatch();
   killStopwatch();
   endGame(cheated);
@@ -228,11 +228,13 @@ void endGame(bool cheated) {
   int msgPos = cheated ? 1 : TEXT_OFFSET - 1;
   const char *MSG = cheated ? "You dirty cheater." : "Done!";
 
+  flockfile(stdout);
   if (cheated)
     eraseScreen();
   moveCursor(msgPos, 1);
-  printf("%s (press esc to exit)", MSG);
+  TEXTF("%s (press esc to exit)", MSG);
   fflush(stdout);
+  funlockfile(stdout);
 
   // block until user presses esc
   while (1) {

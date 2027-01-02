@@ -116,8 +116,8 @@ size_t renderInput(Cell *buf, size_t userPos,
     bufPos = i - start;
 
     // handle wraparound
-    size_t wordEnd = strcspn(text + i, " .\n");
-    bool wordWrap = currCol + wordEnd >= pageWidth;
+    size_t wordEnd = wordEndWrapped(text + i, pageWidth, currCol);
+    bool wordWrap = currCol + wordEnd > pageWidth;
     if (wordWrap || text[i] == '\n') {
       currCol = 1;
       currLine++;
@@ -166,7 +166,7 @@ void displayInput(size_t bufSize, Cell *prevBuf, const Cell *buf,
       printf("%s%c" RESET, currCell->color, currCell->c);
     }
 
-    // update the previous cell
+    // update the previous buffer's cell
     *prevCell = *currCell;
   }
 }

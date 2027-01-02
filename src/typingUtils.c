@@ -9,6 +9,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#define LOG(fmt, ...)   fprintf(stderr, fmt __VA_OPT__(,) __VA_ARGS__)
+
 // max wpm limit before it thinks user is cheating (can be set)
 static int cheatThreshold = INT32_MAX;
 static _Atomic(bool) cheating = false;
@@ -117,6 +119,14 @@ long long wrap(long long a, long long min, long long max) {
   return min + ((a - min) % range + range) % range;
 }
 
+// returns the offset of the next space, '.' or newline after ptr
+// wraps if that would go over the remaining space on the line
+size_t wordEndWrapped(const char *ptr, size_t lineWidth, size_t col) {
+  size_t wordEnd = strcspn(ptr, " .\n");
+
+  return wrap(wordEnd, 0, lineWidth - col);
+}
+
 // basically calculates text metadata (PagingInfo and TypingInfo's page)
 // returns the count of non-newline characters
 size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
@@ -144,7 +154,7 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
     bool wordWrap = false;
 
     // index of the next space, dot, or newline char
-    size_t wordEnd = strcspn(ptr, " .\n");
+    size_t wordEnd = wordEndWrapped(ptr, pageWidth, col);
     char delim = ptr[wordEnd];
 
     // eol through newline char
@@ -153,7 +163,7 @@ size_t getPages(PagingInfo *paging, TypingInfo *typing, const Box *box) {
       charCount--;
     }
     // eol through word wrap
-    else if (col + wordEnd + 1 > pageWidth)
+    else if (col + wordEnd > pageWidth)
       eol = wordWrap = true;
     else
       col += wordEnd + 1;
