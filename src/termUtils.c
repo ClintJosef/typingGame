@@ -38,11 +38,22 @@ int getTty(void) {
 
 // alternative to poll() using select() since polling /dev/tty on macos is broken for some reason
 // timeout is in miliseconds, waits indefinitely if timeout < 0
+// only waits on the timeout if the highest fd is invalid
 int pollFd(size_t nfds, int fds[nfds], int timeout) {
-  fd_set readFds, writeFds;
+  int maxFd = -1;
+  fd_set readFds;
+
+  // only check read-readiness of the fds
+  FD_ZERO(&readFds);
   for (size_t i = 0; i < nfds; i++) {
-    FD_SET(fds[i], &readFds);
-    FD_SET(fds[i], &writeFds);
+    int fd = fds[i];
+    // select's 'nfds' parameter is actually the highest fd + 1
+    // why is it even called 'nfds' though
+    if (fd > maxFd)
+      maxFd = fd;
+
+    if (fd >= 0 && fd < FD_SETSIZE)
+      FD_SET(fd, &readFds);
   }
 
   // translate timeout into a timeval struct
@@ -51,9 +62,8 @@ int pollFd(size_t nfds, int fds[nfds], int timeout) {
     .tv_usec = timeout % 1000 * 1000,
   };
 
-  // pass in a null pointer if timeout < 0 (waits indefinitely)
   struct timeval *ptv = timeout < 0 ? NULL : &tv;
-  return select(nfds, &readFds, &writeFds, NULL, ptv);
+  return select(maxFd + 1, &readFds, NULL, NULL, ptv);
 }
 
 // prepare terminal for the game
@@ -99,11 +109,10 @@ void restoreTerm(void) {
 // when needed, clears the input buffer
 // returns the amount of bytes read
 ssize_t readAndClearBuffer(size_t size, char buf[size], int timeout) {
-  // wait for /dev/tty to be ready
-  if (ttyFd == -1)
+  // wait for /dev/tty to be ready (ignoring any errors)
+  if (getTty() == -1)
     return 0;
-  if (pollFd(1, &ttyFd, timeout) == -1)
-    FATAL();
+  pollFd(1, &ttyFd, timeout);
 
   // read bytes into the buffer
   ssize_t n = read(getTty(), buf, size);

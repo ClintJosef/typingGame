@@ -12,7 +12,7 @@
 static pthread_mutex_t inputMutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t inputCond = PTHREAD_COND_INITIALIZER;
 
-static _Atomic(bool) running = false;
+static atomic_bool running = false;
 
 // global event queue
 static EventQueue queue;
@@ -20,7 +20,6 @@ static EventQueue queue;
 static void pushInputEvent(InputEvent event);
 static void createEventQueue(size_t size);
 static void destroyEventQueue(void);
-static void ensureQueueInitialized(void);
 static void parseInputBuffer(ssize_t bytesRead, size_t queueSize,
                              const char buf[queueSize]);
 static void *inputThread(void *args);
@@ -28,7 +27,10 @@ static void *inputThread(void *args);
 // start the input thread (reads from /dev/tty) in the background
 // timeout is in miliseconds
 // queue size must be greater than 0 (duh)
+// only one input thread
 void startInputThread(size_t queueSize, int timeout) {
+  if (running)
+    return;
   running = true;
 
   // create event queue for the thread to use
@@ -67,7 +69,6 @@ void killInputThread(void) {
 // returns 0 on success, -1 if the input thread stopped/was never run
 int nextInputEvent(InputEvent *event) {
   pthread_mutex_lock(&inputMutex);
-  ensureQueueInitialized();
 
   // block
   while (queue.len == 0 && running)
@@ -90,7 +91,6 @@ int nextInputEvent(InputEvent *event) {
 
 static void pushInputEvent(InputEvent event) {
   pthread_mutex_lock(&inputMutex);
-  ensureQueueInitialized();
 
   // ignore newest events on queue overflow
   if (queue.len >= queue.capac) {
@@ -130,11 +130,6 @@ static void destroyEventQueue(void) {
   queue.capac = queue.len = queue.head = queue.tail = 0;
 
   pthread_mutex_unlock(&inputMutex);
-}
-
-static void ensureQueueInitialized(void) {
-  if (queue.capac == 0)
-    fatal("event queue uninitialized!");
 }
 
 // parse raw bytes and convert them into input events
